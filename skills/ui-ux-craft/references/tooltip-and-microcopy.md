@@ -89,4 +89,4 @@ When targeting modern Chromium/Edge/Safari/Firefox or Tauri v2 WebView2, prefer 
 - **Active voice & action-oriented**: Write `Export conflict report (Ctrl+E)` rather than `This button will export the conflict report`.
 - **Keyboard shortcuts**: Render shortcuts in a styled `<kbd>` pill inside the tooltip, separated cleanly from the action label.
 - **Error messages guide the exit**: State what happened AND the exact next step (`API key expired. Generate a new key in Settings.`).
-- **Typography details**: Use real ellipsis (`...`), non-breaking spaces between numbers and units (`12&nbsp;MB`), and consistent capitalization (Title Case for button/action tooltips, Sentence case for explanatory descriptions).
+- **Typography details**: Use real ellipsis (`…`), non-breaking spaces between numbers and units (`12&nbsp;MB`), and consistent capitalization (Title Case for button/action tooltips, Sentence case for explanatory descriptions).

@@ -2,6 +2,12 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.8.0] - 2026-12-12
+
+### Added
+- `skills/ui-ux-craft`: Added **Gate 6 (Adversarial Attention-Span & Visual Momentum Audit)** and `references/attention-and-visual-momentum.md` grounded in NN/g eye-tracking, Dual-Coding Theory, Information Scent, and Goal-Gradient vs. Zeigarnik momentum (capping hero setup prose at `<= 60` words before visual proof, flagging visual dead zones `> 1,350px` / `1.5` screens, pairing `65ch` prose with Dual-Coding visuals/stat rails, enforcing interactive SVG charts, and replacing `<= 7`-option `<select>` menus with 1-tap filter pills + counts).
+- `skills/ui-ux-craft/templates/ui_ux_universal_defaults.md`: Upgraded the `always_on` global rule template with Anti-Wall-of-Text Visual Momentum defaults, Gate 6 pre-ship enforcement, and Platform-Scoped Viewport Defaults (carving out desktop-only native apps from `390x844` mobile/touch checks in favor of `MIN_WINDOW_WIDTH`).
+
 ## [v2.7.0] - 2026-12-11
 
 ### Added
