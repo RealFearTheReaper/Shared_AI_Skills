@@ -1,6 +1,6 @@
 ---
 name: github-repo-publishing
-description: Enforces GitHub repository publishing and release best practices, including public-only READMEs, brief no-fluff changelogs, LICENSE and .gitignore files, GitHub About descriptions and topics, SemVer tags, GitHub Releases, public skill Cold-Start Stranger portability checks, 1-tap GitHub Actions workflow_dispatch publishing, and safe PowerShell 7 Git/gh CLI commands. Use whenever initializing, updating, renaming, tagging, or publishing any GitHub repository, GitHub Pages site, public Agent Skill, or release, or whenever preparing files to push to GitHub.
+description: Enforces GitHub repository publishing and release best practices, including public-only Two-Layer Plain-English READMEs, brief no-fluff changelogs, LICENSE and .gitignore files, GitHub About descriptions and topics, SemVer tags, GitHub Releases, public skill Cold-Start Stranger portability checks, 1-tap GitHub Actions workflow_dispatch publishing, and safe PowerShell 7 Git/gh CLI commands. Use whenever initializing, updating, renaming, tagging, or publishing any GitHub repository, GitHub Pages site, public Agent Skill, or release, or whenever preparing files to push to GitHub.
 ---
 # GitHub Repo Publishing
 
@@ -28,13 +28,13 @@ Ensure every GitHub repository setup, update, rename, and release follows clean 
    - **Graceful Degradation for Optional Tooling:** Whenever a skill references optional tools (such as a reference notebook, MCP server, or cloud folder), phrase it as *"if available"* and provide a standalone fallback.
 
 4. **Include the core repository baseline files on initial setup.**
-   - `README`: Concise overview, skill/item table, and clear usage steps for visitors.
+   - `README`: Two-Layer Plain-English structure - open with a plain-English problem/payoff hook (`<= 22` words/sentence average, max 2-word noun stacks, zero scope-narrowing examples), followed by structured technical tables, quick-start commands, and deep specs below. Avoid raw horizontal rules (`---`) that fragment short sections.
    - `CHANGELOG`: Brief, no-fluff Keep a Changelog format (`## [vX.Y.Z] - YYYY-MM-DD` with short `Added` / `Changed` / `Fixed` bullets).
    - `LICENSE`: MIT License by default for open tools and skills unless another license is specified.
    - `.gitignore`: Exclude OS, editor, and backup noise (`Thumbs.db`, `desktop.ini`, `.DS_Store`, `*.bak*`, `.vscode/`).
 
 5. **Set GitHub repository metadata (never leave About blank).**
-   - Set a clear 1-line description, homepage URL (when Pages is enabled), and relevant topics via `gh repo edit --description "..." --homepage "..." --add-topic ...`.
+   - Set a clear 1-line plain-English description (`<= 160` chars so GitHub repo cards never truncate, zero literal backticks since GitHub renders them raw, and Scope-Preserving so universal tools never sound limited to 1-2 examples), homepage URL (when Pages is enabled), and relevant topics via `gh repo edit --description "..." --homepage "..." --add-topic ...`.
 
 6. **Use clean commits, SemVer tags, and GitHub Releases for milestones.**
    - Write short, imperative commit messages (`Add ...`, `Fix ...`, `Update ...`).
@@ -54,4 +54,4 @@ Ensure every GitHub repository setup, update, rename, and release follows clean 
 
 - **Public-Only Repo Hygiene:** Never commit private usernames, local paths, Drive Folder IDs, tokens, or maintainer-only publish commands inside public repo files.
 - **Public Skill Portability (Cold-Start Stranger Test):** Every published skill must be self-contained without private memories/instructions, include anonymized companion `templates/` when paired with global rules or workflows, and gracefully degrade optional tooling ("if available").
-- **Complete Repo Metadata & SemVer Releases:** Every public repository must carry a `README`, Keep-a-Changelog `CHANGELOG`, `LICENSE` (MIT default), `.gitignore`, populated GitHub About description/topics, and matching SemVer tag + GitHub Release.
+- **Complete Repo Metadata, Plain-English Entry & SemVer Releases:** Every public repository must carry a Two-Layer Plain-English `README`, Keep-a-Changelog `CHANGELOG`, `LICENSE` (MIT default), `.gitignore`, populated GitHub About description (`<= 160` chars, zero literal backticks, Scope-Preserving) and topics, and matching SemVer tag + GitHub Release.

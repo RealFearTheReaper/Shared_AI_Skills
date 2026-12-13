@@ -2,6 +2,12 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.11.0] - 2026-12-13
+
+### Added
+- `skills/ui-ux-craft`: Added Two-Layer Plain-English & Scope Preservation standard (Layer 1 plain-English entry `<= 22` words/sentence average with max 2-word noun stacks, Layer 2 full technical depth in tables/specs, and Scope Preservation banning false-exclusivity narrowing) across `SKILL.md` (Step 1 & Gate 6) and `templates/ui_ux_universal_defaults.md`.
+- `skills/github-repo-publishing`: Enforced Two-Layer Plain-English README intros and `<= 160`-char, zero-backtick, Scope-Preserving GitHub About descriptions in `SKILL.md`.
+
 ## [v2.10.0] - 2026-12-13
 
 ### Added
