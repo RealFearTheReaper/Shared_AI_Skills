@@ -1,34 +1,41 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ecosystem-dark.svg">
+  <img alt="Shared_AI_Skills portable installation and 8-skill ecosystem diagram" src="assets/ecosystem-light.svg" width="100%">
+</picture>
+
 # Shared AI Skills
 
-Public reusable Agent Skills for Gemini, Google Antigravity, and compatible AI agent harnesses covering UI/UX engineering, agent self-evolution, research workflows, GitHub publishing, Discord formatting, and local file collection.
+Portable, self-contained `SKILL.md` playbooks for Gemini, Google Antigravity, Claude Code, Cursor, Windsurf, and any compatible AI assistant. Install the full library or pick one skill in a single command—no custom agent framework or private setup required.
 
-## Included Skills
+## Included Skills (`v2.11.0`)
 
-| Skill | Focus |
+| Skill | What It Adds |
 | :--- | :--- |
-| `skills/ui-ux-craft` | Dark-first low-density (`60-68ch`) UI/UX craft, grayscale-safe printability, `390x844` mobile responsiveness, WCAG 2.2 AA tooltips, OKLCH color systems, 6 automated browser verification gates, and a portable `always_on` rule template. |
-| `skills/epistemic-discipline` | Strict epistemic discipline, primary-source verification, explicit `UNVERIFIED` labeling, premise correction, engineering pushback & anti-sycophancy rules, exact UI click-path steps, and a portable `always_on` rule template. |
-| `skills/agent-self-improvement` | Structured reflection audits, `evolution_ledger.json` drift tracking, sycophancy/over-fitting regression checks, falsifiable predictions, collateral-regression checks, rollback failure distillation, and backup-safe skill patching. |
-| `skills/notebooks-first-research` | Grounding-first research workflow prioritizing curated reference notebooks before open-web search. |
-| `skills/github-repo-publishing` | Public-ready GitHub repository hygiene, Keep a Changelog + SemVer releases, About metadata, and hardened PowerShell 7 Git/gh workflows. |
-| `skills/airun-terminal-logger` | Write-first PowerShell 7 & Bash/Zsh terminal command logger (`airun` / `grun`) capturing exact command inputs, pre-entry parameter errors, secret-redacted live streams, and `Ctrl+C` states for cloud-synced AI agents, plus an `always_on` rule template. |
-| `skills/local-file-drive-collector` | PowerShell 7 local file collector with secret redaction and SHA-256 manifests for cloud-drive handoff. |
+| `skills/ui-ux-craft` | Calm dark-first OKLCH design, Two-Layer Plain-English & Scope Preservation copy rules, grayscale-safe printability, WCAG 2.2 AA tooltips, 6 automated verification gates, and a portable `always_on` rule template. |
+| `skills/epistemic-discipline` | Primary-source verification, explicit `UNVERIFIED` labeling, direct premise correction, anti-sycophancy engineering pushback, exact UI click paths, and a portable `always_on` rule template. |
+| `skills/airun-terminal-logger` | Write-first PowerShell 7 and Bash/Zsh terminal logging (`airun` / `grun`) that captures exact command inputs, pre-entry errors, secret-redacted output, and `Ctrl+C` exits. |
+| `skills/github-repo-publishing` | Public-only repo hygiene, Two-Layer Plain-English READMEs, `<= 160`-char zero-backtick About descriptions, SemVer releases, and a 1-tap GitHub Actions skill publisher. |
+| `skills/agent-self-improvement` | Offline reflection audits, `evolution_ledger.json` drift tracking, Fail-to-Pass promotion gates, falsifiable predictions, and backup-safe skill patching. |
+| `skills/notebooks-first-research` | Grounding-first research workflow checking curated reference notebooks before open web search. |
+| `skills/local-file-drive-collector` | PowerShell 7 snapshot collector with automatic credential redaction and SHA-256 manifests. |
 | `skills/universal-discord-output` | Clean, character-capped Markdown formatting for Discord announcements, release notes, and changelogs. |
 
 ## Quick Install
 
-### Option 1: 1-Command CLI (Recommended for Antigravity, Claude Code, Cursor, Windsurf, Codex)
+### Option 1: 1-Command CLI (Antigravity, Claude Code, Cursor, Windsurf, Codex)
+
 ```bash
 # Interactive skill picker
 npx skills add kalgsto/Shared_AI_Skills
 
-# Or install a specific skill directly
+# Or install a single skill directly
 npx skills add kalgsto/Shared_AI_Skills --skill ui-ux-craft
 npx skills add kalgsto/Shared_AI_Skills --skill epistemic-discipline
 npx skills add kalgsto/Shared_AI_Skills --skill airun-terminal-logger
 ```
 
-### Option 2: PowerShell 7 or Bash (Zero Node.js Required)
+### Option 2: PowerShell 7 or Bash (No Node.js Required)
+
 ```powershell
 git clone --depth 1 https://github.com/kalgsto/Shared_AI_Skills.git "$env:TEMP\Shared_AI_Skills"
 Get-ChildItem -LiteralPath "$env:TEMP\Shared_AI_Skills\skills" -Directory | Copy-Item -Destination "$env:USERPROFILE\.gemini\skills" -Recurse -Force
@@ -39,16 +46,18 @@ git clone --depth 1 https://github.com/kalgsto/Shared_AI_Skills.git /tmp/Shared_
 mkdir -p ~/.gemini/skills && cp -r /tmp/Shared_AI_Skills/skills/* ~/.gemini/skills/
 ```
 
-### Option 3: Gemini Web (Skills Manager UI)
-Download the [latest release ZIP](https://github.com/kalgsto/Shared_AI_Skills/releases/latest) and upload any `skills/<skill-name>/` folder directly in Gemini's **Skills Manager**.
+### Option 3: Gemini Web (Skills Manager)
 
-### Optional Companion Global Rules & 1-Tap Publishing
-- Drop `skills/ui-ux-craft/templates/ui_ux_universal_defaults.md` or `skills/epistemic-discipline/templates/epistemic_discipline_rule.md` into `~/.gemini/config/rules/` to apply those defaults across every session.
-- Drop `skills/github-repo-publishing/templates/publish-skill.yml` into `.github/workflows/publish-skill.yml` in your own skills repo to enable 1-tap `workflow_dispatch` publishing from any phone or laptop.
+Download the [latest release ZIP](https://github.com/kalgsto/Shared_AI_Skills/releases/latest) and upload any `skills/<skill-name>/` folder inside **Skills Manager**.
+
+### Optional Global Rules & 1-Tap Publishing
+
+- Copy `skills/ui-ux-craft/templates/ui_ux_universal_defaults.md`, `skills/epistemic-discipline/templates/epistemic_discipline_rule.md`, or `skills/airun-terminal-logger/templates/airun_terminal_logger_rule.md` into `~/.gemini/config/rules/` to apply those defaults across every session.
+- Copy `skills/github-repo-publishing/templates/publish-skill.yml` into `.github/workflows/publish-skill.yml` to publish skill updates from any phone or laptop via GitHub Actions.
 
 ## Starfield Modding Skills
 
-Starfield Creation Engine 2 and xEdit / SF1Edit modding skills (previously hosted here) now live in their own dedicated repository: [kalgsto/Starfield-AI-Skills](https://github.com/kalgsto/Starfield-AI-Skills).
+Starfield Creation Engine 2 and xEdit / SF1Edit modding skills live in their own dedicated repo: [kalgsto/Starfield-AI-Skills](https://github.com/kalgsto/Starfield-AI-Skills).
 
 ## License
 
