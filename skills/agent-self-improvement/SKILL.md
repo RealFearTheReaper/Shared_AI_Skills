@@ -1,6 +1,6 @@
 ---
 name: agent-self-improvement
-description: Audits recent agent conversations (default past 24 hours), silent tool or formatting retries, sycophancy and over-fitting regressions, active memories, user skills, and synced IDE/CLI agent configuration snapshots using quote-verified gap analysis, append-only evolution_ledger.json tracking, hybrid event-derived projection hygiene, cluster-trace repair on alarm, falsifiable 3-run predictions, collateral-regression checks, rollback failure distillation, and weekly longitudinal rubric reviews. Use whenever running a self-evolution audit, checking for skill, memory, or cross-surface rule drift, reviewing recent mistakes, or applying approved patches with pre-patch backups.
+description: Audits recent agent conversations (default past 24 hours), silent tool or formatting retries, sycophancy and over-fitting regressions, active memories, user skills, and synced IDE/CLI agent configuration snapshots using quote-verified gap analysis, append-only evolution_ledger.json tracking, hybrid event-derived projection hygiene, cluster-trace repair on alarm, fail-to-pass promotion gating, falsifiable 3-run predictions, collateral-regression checks, rollback failure distillation, and weekly longitudinal rubric and asset retirement reviews. Use whenever running a self-evolution audit, checking for skill, memory, or cross-surface rule drift, reviewing recent mistakes, or applying approved patches with pre-patch backups.
 ---
 # Agent Self-Improvement
 
@@ -38,11 +38,13 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
 
 4. **Check Invariants, Pruning & Falsifiable Predictions:**
    - Verify every candidate edit against the target skill's `Invariants (Do Not Break)` section and `banned_regression_tokens`.
+   - **Fail-to-Pass Promotion Gate (Tooling & Code Fixes):** Before promoting any script, code, CLI, or harness fix into permanent workflow memory or a shared skill repository, require at least one verified fail-to-pass trace (from run logs or an automated verifier, when available) confirming the fix resolved the failure; pure voice, style, or behavioral preferences remain exempt.
    - Pair every proposed addition with deduplication of any superseded lines, a 1-sentence falsifiable 3-run prediction, 1 or 2 adjacent untouched workflows or sibling rules as a `non_target_checks` collateral-regression guard, and a public-repo sync flag (`Yes - sanitize paths` or `No - private`) when a shared skill is affected.
 
 5. **Weekly Rubric Telemetry & Longitudinal Drift Check:**
    - Once per week (for example, on Sunday runs), compute proposal precision (`applied / (applied + wontfix)`) and rollback rate (`rolled_back / applied`) across recent `evolution_ledger.json` entries. If precision drops below `70%` or a repeated user correction escaped detection, include a confirm-first diff to tighten the audit rubric.
    - **Code-Blind Longitudinal Audit:** Grade the past 7 days of multi-day behavior directly against the user's written guidelines (without justifying outcomes by citing internal implementation details), comparing `evolution_ledger.json` timeline entries and local config snapshots (when present) to spot recurring multi-day drift and linking every finding to a specific dated ledger entry or snapshot.
+   - **Asset Retirement & Consolidation Pass:** Review `verified` rules and workflow bullets that have zero triggers or citations over 30+ days (or overlap newer rules) and propose confirm-first archival or consolidation in `evolution_ledger.json` so prompt and memory size stay flat instead of growing monotonically.
 
 6. **Present a Confirm-First Report:**
    - Never modify skills or memories automatically during an audit.

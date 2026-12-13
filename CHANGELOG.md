@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.9.0] - 2026-12-13
+
+### Added
+- `skills/agent-self-improvement`: Added Fail-to-Pass Promotion Gate in Step 4 (requiring a verified fail-to-pass trace before promoting code, script, or harness fixes to permanent workflow memory or shared skills, while keeping voice/style preferences exempt) and a weekly Asset Retirement & Consolidation Pass in Step 5 to archive or merge unused 30+-day verified rules.
+
 ## [v2.8.0] - 2026-12-12
 
 ### Added
