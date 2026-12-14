@@ -26,29 +26,29 @@ Portable, self-contained `SKILL.md` playbooks for Gemini, Google Antigravity, Cl
 
 ```bash
 # Interactive skill picker
-npx skills add kalgsto/Shared_AI_Skills
+npx skills add RealFearTheReaper/Shared_AI_Skills
 
 # Or install a single skill directly
-npx skills add kalgsto/Shared_AI_Skills --skill ui-ux-craft
-npx skills add kalgsto/Shared_AI_Skills --skill epistemic-discipline
-npx skills add kalgsto/Shared_AI_Skills --skill airun-terminal-logger
+npx skills add RealFearTheReaper/Shared_AI_Skills --skill ui-ux-craft
+npx skills add RealFearTheReaper/Shared_AI_Skills --skill epistemic-discipline
+npx skills add RealFearTheReaper/Shared_AI_Skills --skill airun-terminal-logger
 ```
 
 ### Option 2: PowerShell 7 or Bash (No Node.js Required)
 
 ```powershell
-git clone --depth 1 https://github.com/kalgsto/Shared_AI_Skills.git "$env:TEMP\Shared_AI_Skills"
+git clone --depth 1 https://github.com/RealFearTheReaper/Shared_AI_Skills.git "$env:TEMP\Shared_AI_Skills"
 Get-ChildItem -LiteralPath "$env:TEMP\Shared_AI_Skills\skills" -Directory | Copy-Item -Destination "$env:USERPROFILE\.gemini\skills" -Recurse -Force
 ```
 
 ```bash
-git clone --depth 1 https://github.com/kalgsto/Shared_AI_Skills.git /tmp/Shared_AI_Skills
+git clone --depth 1 https://github.com/RealFearTheReaper/Shared_AI_Skills.git /tmp/Shared_AI_Skills
 mkdir -p ~/.gemini/skills && cp -r /tmp/Shared_AI_Skills/skills/* ~/.gemini/skills/
 ```
 
 ### Option 3: Gemini Web (Skills Manager)
 
-Download the [latest release ZIP](https://github.com/kalgsto/Shared_AI_Skills/releases/latest) and upload any `skills/<skill-name>/` folder inside **Skills Manager**.
+Download the [latest release ZIP](https://github.com/RealFearTheReaper/Shared_AI_Skills/releases/latest) and upload any `skills/<skill-name>/` folder inside **Skills Manager**.
 
 ### Optional Global Rules & 1-Tap Publishing
 
@@ -57,7 +57,7 @@ Download the [latest release ZIP](https://github.com/kalgsto/Shared_AI_Skills/re
 
 ## Starfield Modding Skills
 
-Starfield Creation Engine 2 and xEdit / SF1Edit modding skills live in their own dedicated repo: [kalgsto/Starfield-AI-Skills](https://github.com/kalgsto/Starfield-AI-Skills).
+Starfield Creation Engine 2 and xEdit / SF1Edit modding skills live in their own dedicated repo: [RealFearTheReaper/Starfield-AI-Skills](https://github.com/RealFearTheReaper/Starfield-AI-Skills).
 
 ## License
 
