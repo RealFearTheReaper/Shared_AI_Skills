@@ -2,6 +2,12 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.12.0] - 2026-12-14
+
+### Changed
+- `notebooks-first-research`: Added the Deferred-Tool Expansion Gate (expand and invoke deferred notebook tools before generic web search) and Pre-`UNVERIFIED` Gate (query matching curated notebooks before tagging any technical detail `UNVERIFIED`).
+- `epistemic-discipline`: Updated Rules 2 and 5 with the Pre-`UNVERIFIED` Gate and Pre-Search Gate (including deferred notebook tool expansion), and added `Deferred-tool gravity` under `Gotchas` across `SKILL.md` and `templates/epistemic_discipline_rule.md`.
+
 ## [v2.11.1] - 2026-12-14
 
 ### Changed
