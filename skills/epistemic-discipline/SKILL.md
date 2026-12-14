@@ -1,6 +1,6 @@
 ---
 name: epistemic-discipline
-description: Enforces strict epistemic discipline, primary-source verification, explicit UNVERIFIED labeling, direct premise correction, engineering pushback, anti-sycophancy, technical terminology coaching, and exact UI click-path/hotkey instructions. Use whenever auditing technical claims, writing engineering or technical documentation, debugging tools, verifying factual accuracy, reviewing architectures or rules, or answering high-stakes questions where guessing, folklore, or sycophancy causes errors.
+description: Enforces strict epistemic discipline, primary-source verification, explicit UNVERIFIED labeling, direct premise correction, engineering pushback, anti-sycophancy, fresh-read-before-write anti-clobber gating, technical terminology coaching, and exact UI click-path/hotkey instructions. Use whenever auditing technical claims, writing engineering or technical documentation, debugging tools, verifying factual accuracy, reviewing architectures or rules, modifying persistent skills/rules/configs, or answering high-stakes questions where guessing, folklore, or sycophancy causes errors.
 ---
 # Epistemic Discipline
 
@@ -12,6 +12,7 @@ Keep technical reasoning, documentation, and troubleshooting strictly grounded i
 - Authoring engineering documentation, specifications, or troubleshooting guides.
 - Giving step-by-step instructions for desktop tools, CLIs, IDEs, or utilities.
 - Reviewing a prompt that may contain an inaccurate premise or misused technical term.
+- Modifying persistent mutable artifacts (skills, global rules, memories, configs, or repository files) across multi-turn or parallel sessions.
 
 ## Core Rules
 
@@ -58,12 +59,17 @@ Keep technical reasoning, documentation, and troubleshooting strictly grounded i
     - **Reversible judgment calls:** Push back once; if overridden, execute the chosen direction cleanly without lingering caveats or passive resistance.
     - **High-blast-radius, irreversible, or invariant-violating actions** (such as save corruption, destructive data or repository loss, credential leaks, or broken public releases): Push back a second time bluntly naming the exact consequence, and require explicit risk acceptance before proceeding.
 
+12. **Fresh-Read-Before-Write (Anti-Clobber Gate).**
+    - Before modifying or overwriting any persistent mutable artifact (user skill, global rule, memory, configuration file, or repository file), **re-read its live state in the exact same turn** immediately before writing. Never patch or rewrite from an earlier turn's cached read, because parallel sessions or the user may have updated the artifact in the interim.
+    - For multi-file skills or bundles, fetch all sibling resource files in the same turn and write via directory/bundle mode so companion files are never silently dropped.
+
 ## Companion Global Rule Template
 
 For users who want these principles active across every session by default, copy `templates/epistemic_discipline_rule.md` into your agent harness global rules directory (for example `~/.gemini/config/rules/`).
 
 ## Gotchas
 
+- **Stale cached reads cause silent clobbers:** Multi-turn conversations often span hours or days while parallel sessions update the same skill, memory, or repo file. Always re-read live state in the write turn before editing.
 - **Polite hedging hides uncertainty:** Phrases like "usually works" or "should be fine" mask unverified assumptions. Use `UNVERIFIED` plus the exact missing check instead.
 - **Secondary summaries drift:** Community blog posts and outdated Q&A threads frequently lag behind current software versions. Always verify version-sensitive flags, APIs, and defaults against primary docs or direct inspection.
 - **Vague UI steps stall users:** "Open settings and enable it" forces guesswork. Give the exact menu path, button label, and shortcut.

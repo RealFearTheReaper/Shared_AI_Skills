@@ -2,6 +2,12 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.12.1] - 2026-12-14
+
+### Added
+- `epistemic-discipline`: Added Fresh-Read-Before-Write (Anti-Clobber Gate) across `SKILL.md` (frontmatter, `When to Use`, Rule 12, and `Gotchas`) and `templates/epistemic_discipline_rule.md` (Rule 11).
+- `agent-self-improvement`: Added Fresh-Read Before Snapshot & Patch gate in `Applying Approved Skill Patches` and `Invariants` to prevent patching from stale cached reads.
+
 ## [v2.12.0] - 2026-12-14
 
 ### Changed

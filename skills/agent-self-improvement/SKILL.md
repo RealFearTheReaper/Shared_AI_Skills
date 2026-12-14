@@ -52,10 +52,11 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
 
 ## Applying Approved Skill Patches (Rollback-Safe)
 
-1. **Snapshot First:** Before updating any skill or memory, save a raw UTF-8 without BOM backup (`YYYY-MM-DD_<name>_SKILL.md` or `_MEMORY.md`) into `_Gemini_Drop\_Skill_Backups`.
-2. **Apply Surgical Edits:** Modify only the affected lines (typically 2 to 8 lines) rather than rewriting the entire file from scratch.
-3. **Preserve Multi-File Skills:** For multi-file skills containing bundled `references/`, `scripts/`, or `assets/` directories, fetch all bundled resources into a local directory first and update via `skill_dir` so bundled files are never wiped.
-4. **Update `evolution_ledger.json`:** Append new events rather than silently erasing history, move the prior `evolution_ledger.json` to `_Superseded` (when using mirrored cloud folders), and write the updated `evolution_ledger.json` recording `applied` (`monitoring`) with `non_target_checks`, `wontfix` outcomes, or a 1-line `failure_lesson` on any `rolled_back` entry so failed fix patterns are distilled into explicit negative rules.
+1. **Fresh-Read Before Snapshot & Patch (Anti-Clobber Gate):** Re-read the live target skill (including all sibling resource files under `references/`, `scripts/`, `templates/`, or `assets/`), rule, or memory in the exact same turn immediately before snapshotting and patching - never patch from an earlier turn's cached read.
+2. **Snapshot First:** Before updating any skill or memory, save a raw UTF-8 without BOM backup (`YYYY-MM-DD_<name>_SKILL.md` or `_MEMORY.md`) into `_Gemini_Drop\_Skill_Backups`.
+3. **Apply Surgical Edits:** Modify only the affected lines (typically 2 to 8 lines) rather than rewriting the entire file from scratch.
+4. **Preserve Multi-File Skills:** For multi-file skills containing bundled `references/`, `scripts/`, or `assets/` directories, fetch all bundled resources into a local directory first and update via `skill_dir` so bundled files are never wiped.
+5. **Update `evolution_ledger.json`:** Append new events rather than silently erasing history, move the prior `evolution_ledger.json` to `_Superseded` (when using mirrored cloud folders), and write the updated `evolution_ledger.json` recording `applied` (`monitoring`) with `non_target_checks`, `wontfix` outcomes, or a 1-line `failure_lesson` on any `rolled_back` entry so failed fix patterns are distilled into explicit negative rules.
 
 ## Gotchas
 
@@ -67,5 +68,5 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
 ## Invariants (Do Not Break)
 
 - **Confirm-First Approval Gate:** Never apply skill, rule, or memory mutations automatically during an audit; always show surgical before/after diffs and wait for approval.
-- **Pre-Patch Backups & Multi-File Safety:** Always write a raw UTF-8 backup to `_Skill_Backups` before patching, and always update multi-file skills via `skill_dir` with all bundled `references/` preserved.
+- **Pre-Patch Backups, Fresh-Read & Multi-File Safety:** Always re-read the live target skill (and sibling resource files) or memory in the exact same turn immediately before snapshotting and patching, write a raw UTF-8 backup to `_Skill_Backups` before patching, and always update multi-file skills via `skill_dir` with all bundled `references/` preserved.
 - **Ledger, Collateral-Check & `wontfix` Continuity:** Always read `evolution_ledger.json` first so `non_target_checks`, `failure_lesson` anti-patterns, `wontfix` items, and `banned_regression_tokens` persist across sessions.
