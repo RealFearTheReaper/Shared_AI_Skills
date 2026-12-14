@@ -2,6 +2,12 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.11.1] - 2026-12-14
+
+### Changed
+- `ui-ux-craft`: Clarified Turn-1 trigger scope so userscripts, browser extensions, bookmarklets, and any script injecting or modifying visible DOM elements, badges, tooltips, or CSS always load `ui-ux-craft` before writing code.
+- `ui-ux-craft`: Added host-page CSS and flex-row injection safety guardrails (isolated `<div>` flex-column blocks, `width: auto !important; flex-shrink: 0 !important` in shared action rows, clean sibling hiding, and excluding containers with `<button>`/`<svg>` controls from full-container replacement).
+
 ## [v2.11.0] - 2026-12-13
 
 ### Added
