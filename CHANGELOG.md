@@ -2,6 +2,12 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.14.0] - 2026-12-16
+
+### Added
+- **`ui-ux-craft` Gate 7 (Multi-Page Pagination Ergonomics Gate):** Added mandatory pagination bar verification to `SKILL.md` and `references/critique-and-audit-checklist.md` (top and bottom bars, `Showing A-B of N` and `Page X of Y`, `First`/`Prev`/`Next`/`Last`, editable page-jump form with unique IDs, and `<640px` mobile pill hiding with zero `390x844` overflow).
+- **`agent-self-improvement` Coding-Agent Spec-Deviation Harvest:** Added automatic harvesting of `## Spec Deviations & Friction Log` tables from coding-agent run logs into quote-verified skill, notebook, and rule diffs.
+
 ## [v2.13.1] - 2026-12-15
 
 ### Changed

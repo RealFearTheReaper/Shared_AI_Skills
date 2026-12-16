@@ -1,6 +1,6 @@
 # UI/UX Critique & Pre-Ship Audit Checklist
 
-Use this severity-tiered checklist (inspired by Impeccable's `critique` and `audit` workflows + WCAG 2.2 AA + NN/g eye-tracking research) together with the 6 mandatory verification gates to review any new or existing interface before shipping.
+Use this severity-tiered checklist (inspired by Impeccable's `critique` and `audit` workflows + WCAG 2.2 AA + NN/g eye-tracking research) together with the 7 mandatory verification gates to review any new or existing interface before shipping.
 
 ## Severity Tiers
 
@@ -10,7 +10,7 @@ Use this severity-tiered checklist (inspired by Impeccable's `critique` and `aud
 
 ## 0. Mandatory Automated Verification & Visual Critique Gates
 
-Never rely on DOM-presence checks or toy 3-row fixtures alone. Every UI audit spec and E2E test suite MUST enforce Gates 1-4 & 6 (for web/DOM apps) and Gate 5 (for all web and native desktop UIs):
+Never rely on DOM-presence checks or toy 3-row fixtures alone. Every UI audit spec and E2E test suite MUST enforce Gates 1-4, 6 & 7 (for web/DOM apps) and Gate 5 (for all web and native desktop UIs):
 
 - [ ] **P0 - Gate 1 (Universal Pointer Hit-Test Sweep)**: Across every route, every tabpanel, and every expanded disclosure/diff, scroll every visible interactive control (`a[href]`, `button:not([disabled])`, `input:not([disabled]):not([type="hidden"])`, `select:not([disabled])`, `textarea:not([disabled])`, `summary`, `[role="tab"]`) to viewport center and assert `document.elementFromPoint(cx, cy)` resolves to the element, a descendant, or its `<label>`. Explicitly verify closed overlays (`[role="tabpanel"][hidden]`, closed tooltips/hover-bridges, closed toasts/popovers, closed `<dialog>`s, `.skip-link`, sticky headers) never intercept clicks.
 - [ ] **P0 - Gate 2 (Dense-Data & Mobile `390x844` Scroll/Overflow Gate)**: Populate list/table/tabpanel views with realistic dense data (`100+` rows + long unbroken filenames/paths) and assert on BOTH desktop (`1280x900`) and mobile (`390x844`) viewports that row #1 and row #N are both unclipped and naturally scrollable into view (no accidental fixed-height inner vertical scroll traps on full-page data tables; zero horizontal document overflow).
@@ -23,6 +23,7 @@ Never rely on DOM-presence checks or toy 3-row fixtures alone. Every UI audit sp
   - Zero passive-only SVG charts (every chart exposes hover/keyboard focus inspection).
   - Primary exploration filters with `<= 7` options use 1-tap filter pills with live counts instead of `<select>` dropdowns.
   - Full-width `65ch` prose cards do not leave `> 30%` empty right-hand horizontal void on desktop (pair with Dual-Coding diagrams or stat rails).
+- [ ] **P1 - Gate 7 (Multi-Page Pagination Ergonomics Gate)**: Every paginated view (`> 1` page) renders top + bottom bars with `Showing A-B of N` and `Page X of Y`, `First`/`Prev`/`Next`/`Last`, and an editable page-jump form with unique IDs per bar; hides intermediate numeric page pills below `640px` with zero horizontal overflow at `390x844`; and passes automated pagination scanner checks.
 
 ## 1. Accessibility & WCAG 2.2 AA Audit
 
