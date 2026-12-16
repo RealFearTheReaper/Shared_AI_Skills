@@ -1,6 +1,6 @@
-# Motion Physics, Keyboard-First UX & Desktop Native Feel
+# Motion Physics, Dual-Audience Architecture & Desktop Native Feel
 
-Ground-truth synthesis of Emil Kowalski's animation engineering, Laws of UX (Doherty Threshold, Fitts's Law, Hick's Law), Linear/Raycast command-driven UX, and Tauri v2 / web-stack desktop craft.
+Ground-truth synthesis of Emil Kowalski's animation engineering, Jon Yablonski's Laws of UX (`Paradox of the Active User`, `Postel's Law`, `Tesler's Law`, `Jakob's Law`, `Mental Model`, `Doherty Threshold`, `Fitts's Law`, `Hick's Law`, `Serial Position Effect`, `Peak-End Rule`), Linear/Raycast command-driven UX, and Tauri v2 / native desktop craft.
 
 ## 1. Motion Duration & Easing Rules
 
@@ -26,25 +26,34 @@ Motion must communicate spatial continuity and state changes, never decorate or 
 - **Loading buttons**: Keep the button's width and original label visible while showing a subtle inline spinner and `aria-busy="true"` so the layout never jumps.
 - **Layout-matched skeletons**: When fetching async views, render skeletons matching the exact dimensions of the final content to eliminate Cumulative Layout Shift (CLS).
 
-## 3. Keyboard-First & Command-Driven UX
+## 3. 3-Layer Dual-Audience Architecture (Novice Clarity + Power-User Velocity)
 
-Build a coherent keyboard layer rather than bolting shortcuts on at the end:
+Serve first-time visitors and high-velocity power users on the same interface without hiding power behind clunky "Advanced Mode" walls:
 
-- **Command Palette (`Cmd/Ctrl+K`)**: For any multi-view tool or power-user app, provide a fast, fuzzy-searchable, context-aware command palette that surfaces actions relevant to the current selection.
-- **Teach shortcuts silently**: Display shortcut badges inside tooltips and menu items (`Run Audit  Ctrl+Shift+A`) so mouse users naturally learn the faster path.
-- **Full keyboard operability**:
-  - `Tab` / `Shift+Tab` moves across landmarks and controls with visible `:focus-visible` rings.
-  - Arrow keys navigate inside toolbars, tabs, menus, tree views, and listboxes (roving `tabindex`).
-  - `Escape` closes the topmost layer (tooltip -> popover/menu -> modal/drawer) without side effects.
-  - Suppress global single-key shortcuts whenever focus is inside `<input>`, `<textarea>`, `<select>`, or `[contenteditable]`.
-- **Safe Destructive Actions**: Require explicit confirmation (or provide a clear Undo toast window) for irreversible deletes, overwrites, or resets. Never make the destructive button the auto-focused default on `Enter`.
+### Layer 1: Novice First-5-Second Path (`Paradox of the Active User` + `Mental Model`)
+- Users skip manuals and act immediately. Make the primary task self-explanatory within 5 seconds of first paint.
+- Provide safe pre-loaded defaults or a 1-click consequence-free sample state so empty screens still demonstrate immediate value.
+- Match labels to domain mental models in Two-Layer Plain English and place short inline format hints directly beside inputs (`e.g., 0x00012345, plugin.esm:012345, or C:\path\file`).
 
-## 4. Native Desktop Feel (Tauri v2 / Electron / Web-Stack Apps)
+### Layer 2: System-Absorbed Complexity & Forgiving Input (`Tesler's Law` + `Postel's Law`)
+- Absorb parsing, cross-referencing, and derived math in software rather than making humans pre-format inputs.
+- Auto-trim whitespace and quotes, normalize flexible pasted formats (forward/backslash paths, `0x`-prefixed or bare hex IDs, full URLs vs. slugs) on blur or submit, and never swallow or block keystrokes mid-typing.
 
-When building desktop apps rendered in a WebView (e.g., Tauri v2 + React/Vite):
+### Layer 3: Power-User Accelerator & Batch-Action Lane (`Jakob's Law` + `Fitts's Law` + `Serial Position` + `Peak-End Rule`)
+- **Command & Filter Entry (`Cmd/Ctrl+K` or `/`)**: Provide instant keyboard entry into search, filtering, or a fuzzy-searchable command palette, suppressing single-key `/` whenever focus is inside `<input>`, `<textarea>`, `<select>`, or `[contenteditable]`.
+- **Teach Shortcuts Silently**: Surface shortcut badges inside tooltips and menu items (`Run Audit  Ctrl+Shift+A`, `150-200ms` toolbar warm-up, `0ms` adjacent group skip) so mouse users discover accelerators organically.
+- **Batch-Action & Range Selection**: On operational tables or queues with `> 10` actionable items, support `Shift+Click` contiguous range selection + select-all checkboxes paired with a **sticky bulk-action bar** showing live selection count, primary batch actions, `Clear` (`Escape`), and confirmation/Undo on destructive operations. Offer an optional **compact density toggle** on data-heavy tables.
+- **Start/End Action Anchoring (`Serial Position Effect`)**: Place primary filter/entry controls at the leading edge and primary commit/export/summary controls at the trailing edge of toolbars and flows.
+- **Verified End-State Completion (`Peak-End Rule`)**: Conclude builds, exports, syncs, and batch mutations with a verified end-state summary (exact count, destination/version confirmed, error status) and 1-click **Copy**, **Open**, or **Undo** actions.
+- **Full Keyboard Operability**: `Tab` / `Shift+Tab` with clear `:focus-visible` rings, roving-`tabindex` arrow navigation inside toolbars/tabs/menus/lists, `Escape` closing the topmost transient layer without side effects, and destructive buttons never auto-focused on `Enter`.
 
+## 4. Native Desktop Feel & Platform-Scoped Viewports (Tauri v2 / Rust `egui` / WebView2)
+
+When building desktop-only native binaries or WebView2 desktop apps:
+
+- **Desktop-Only Native App Viewport Exemption**: For Windows-only or desktop-only native tools with a fixed minimum window width (`MIN_WINDOW_WIDTH >= 960px`), skip `390x844` mobile viewports and `@media (pointer: coarse)` `44x44px` touch gates. Design and run Gate 2 / Gate 5 audits at the app's minimum supported desktop width (`>= 960px` / half-screen snap) plus standard desktop (`1280x900+`).
 - **Selective text selection**: Set `user-select: none` on window chrome, sidebars, toolbars, tabs, and buttons so dragging does not highlight the UI; keep logs, code blocks, IDs, paths, and copyable data explicitly `user-select: text`.
 - **Cursor discipline**: Desktop controls (buttons, tabs, list rows) traditionally use the default arrow cursor (`cursor: default`), reserving `cursor: pointer` for true web links (`<a>`) - or keep cursor rules strictly consistent across the app.
 - **Bounded scroll regions**: Lock the root app shell to `100vh` (`overflow: hidden`) and scroll individual panes independently so the whole window never bounces or drags like a webpage.
 - **Zero view flicker**: Pre-resolve theme (light/dark) before first paint and avoid mounting/unmounting heavy panels without stable dimensions.
-- **Custom titlebars & window chrome**: When using `decorations: false` in Tauri v2, reserve a clear `data-tauri-drag-region`, preserve standard minimize/maximize/close affordances (with tooltips!), and test window resize edge cases.
+- **Custom titlebars & window chrome**: When using `decorations: false` in Tauri v2, reserve a clear `data-tauri-drag-region`, preserve standard minimize/maximize/close affordances (with tooltips!), and test window resize and close-to-tray lifecycle edge cases.

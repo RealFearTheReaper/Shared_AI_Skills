@@ -2,6 +2,15 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.15.0] - 2026-12-16
+
+### Added
+- `skills/ui-ux-craft`: Added the **3-Layer Dual-Audience Architecture** across `SKILL.md`, `references/motion-and-desktop-ux.md`, `references/critique-and-audit-checklist.md`, and `templates/ui_ux_universal_defaults.md` — combining (1) Novice First-5-Second Path (`Paradox of the Active User` + `Mental Model`, safe pre-loaded defaults/sample state, inline format examples), (2) System-Absorbed Complexity & Forgiving Input (`Tesler's Law` + `Postel's Law`, auto-trim, flexible paste normalization for paths/IDs/hex/URLs, non-blocking keystrokes), and (3) Power-User Accelerator & Batch-Action Lane (`Jakob's Law`, `Cmd/Ctrl+K` or `/` entry, shortcut tooltips, `Shift+Click` range selection + sticky bulk-action bar, optional compact density toggle, `Serial Position` start/end anchoring, and `Peak-End` verified completion summary with 1-click copy/open/undo).
+- `skills/ui-ux-craft`: Added the explicit **Desktop-Only Native App Viewport Exemption** (`MIN_WINDOW_WIDTH >= 960px` / half-screen snap + `1280x900+`, skipping `390x844` mobile and `@media (pointer: coarse)` touch gates on desktop-only native binaries) and an explicit `## Invariants (Do Not Break)` contract.
+
+### Changed
+- `skills/ui-ux-craft/templates/ui_ux_universal_defaults.md` & `README.md`: Upgraded the portable `always_on` rule template from 6 gates to 7 gates (adding Gate 7 Multi-Page Pagination Ergonomics, 3-Layer Dual-Audience Architecture, and userscript host-page CSS/flex-row injection safety).
+
 ## [v2.14.1] - 2026-12-16
 
 ### Added
