@@ -2,6 +2,12 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.13.1] - 2026-12-15
+
+### Changed
+- `skills/agent-self-improvement`: Extended Step 3 Cluster-Trace Repair to explicitly catch and purge user-retracted or out-of-scope fact leakage across all four context layers.
+- `skills/agent-self-improvement`: Updated Step 5 weekly rubric telemetry to count missed failures (false negatives) separately from false alarms and passes kept to avoid high-agreement base-rate traps.
+
 ## [v2.13.0] - 2026-12-15
 
 ### Added
