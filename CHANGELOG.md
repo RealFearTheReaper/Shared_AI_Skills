@@ -2,6 +2,12 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.14.1] - 2026-12-16
+
+### Added
+- `skills/agent-self-improvement`: Added the `quarantined` ledger state and Provenance-Key & Contradiction-Quarantine Gate in Step 3 so unverified or conflicting updates are isolated for ledger-grounded repair instead of silently overwriting verified rules.
+- `skills/agent-self-improvement`: Added Quality-Gated Token Efficiency Pruning in Step 4 to prioritize cutting repeated examples and verbose checker outputs first while rejecting any token-saving edit that degrades accuracy.
+
 ## [v2.14.0] - 2026-12-16
 
 ### Added
