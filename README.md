@@ -7,15 +7,15 @@
 
 Portable, self-contained `SKILL.md` playbooks for Gemini, Google Antigravity, Claude Code, Cursor, Windsurf, and any compatible AI assistant. Install the full library or pick one skill in a single command—no custom agent framework or private setup required.
 
-## Included Skills (`v2.12.2`)
+## Included Skills (`v2.13.0`)
 
 | Skill | What It Adds |
 | :--- | :--- |
 | `skills/ui-ux-craft` | Calm dark-first OKLCH design, Two-Layer Plain-English & Scope Preservation copy rules, grayscale-safe printability, WCAG 2.2 AA tooltips, 6 automated verification gates, and a portable `always_on` rule template. |
-| `skills/epistemic-discipline` | Primary-source verification, explicit `UNVERIFIED` labeling, direct premise correction, anti-sycophancy engineering pushback, fresh-read-before-write anti-clobber gating, exact UI click paths, and a portable `always_on` rule template. |
+| `skills/epistemic-discipline` | Primary-source verification, explicit `UNVERIFIED` labeling, direct premise correction, anti-sycophancy engineering pushback, fresh-read-before-write anti-clobber gating, four-layer context compaction defense (`Resume Pointers`, `[CLEAN-ROOM HANDOFF]`, `PreCompact`/`SessionStart` hooks), and a portable `always_on` rule template. |
 | `skills/airun-terminal-logger` | Write-first PowerShell 7 and Bash/Zsh terminal logging (`airun` / `grun`) that captures exact command inputs, pre-entry errors, secret-redacted output, and `Ctrl+C` exits. |
 | `skills/github-repo-publishing` | Public-only repo hygiene, Two-Layer Plain-English READMEs, `<= 160`-char zero-backtick About descriptions, SemVer releases, and a 1-tap GitHub Actions skill publisher. |
-| `skills/agent-self-improvement` | Offline reflection audits, `evolution_ledger.json` drift tracking, Fail-to-Pass promotion gates, falsifiable predictions, and backup-safe skill patching. |
+| `skills/agent-self-improvement` | Offline reflection audits, `post_compaction_drift` detection, `evolution_ledger.json` drift tracking, Fail-to-Pass promotion gates, falsifiable predictions, and backup-safe skill patching. |
 | `skills/notebooks-first-research` | Grounding-first research workflow checking curated reference notebooks before open web search. |
 | `skills/local-file-drive-collector` | PowerShell 7 snapshot collector with automatic credential redaction and SHA-256 manifests. |
 | `skills/universal-discord-output` | Clean, character-capped Markdown formatting for Discord announcements, release notes, and changelogs. |
@@ -50,9 +50,10 @@ mkdir -p ~/.gemini/skills && cp -r /tmp/Shared_AI_Skills/skills/* ~/.gemini/skil
 
 Download the [latest release ZIP](https://github.com/RealFearTheReaper/Shared_AI_Skills/releases/latest) and upload any `skills/<skill-name>/` folder inside **Skills Manager**.
 
-### Optional Global Rules & 1-Tap Publishing
+### Optional Global Rules, Compaction Hooks & 1-Tap Publishing
 
 - Copy `skills/ui-ux-craft/templates/ui_ux_universal_defaults.md`, `skills/epistemic-discipline/templates/epistemic_discipline_rule.md`, or `skills/airun-terminal-logger/templates/airun_terminal_logger_rule.md` into `~/.gemini/config/rules/` to apply those defaults across every session.
+- Use `skills/epistemic-discipline/templates/compaction_hooks_and_handoff.md` for the 5-line `Resume Pointers` checklist header, zero-install `[CLEAN-ROOM HANDOFF]` fenced card, and cross-platform Python `.hooks/compaction_guard.py` (`PreCompact` + `SessionStart`) hook recipe.
 - Copy `skills/github-repo-publishing/templates/publish-skill.yml` into `.github/workflows/publish-skill.yml` to publish skill updates from any phone or laptop via GitHub Actions.
 
 ## Starfield Modding Skills

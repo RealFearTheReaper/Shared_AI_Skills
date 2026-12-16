@@ -1,27 +1,27 @@
 # airun CLI Reference & Self-Contained Bootstrap
 
-Companion reference for `airun` ([kalgsto/airun](https://github.com/kalgsto/airun)). Use these install commands or self-contained reference implementations whenever setting up write-first terminal logging on a new machine.
+Companion reference for `airun` ([RealFearTheReaper/airun](https://github.com/RealFearTheReaper/airun)). Use these install commands or self-contained reference implementations whenever setting up write-first terminal logging on a new machine.
 
-## 1. 1-Command Install from `kalgsto/airun`
+## 1. 1-Command Install from `RealFearTheReaper/airun`
 
 ### PowerShell 7 (Windows, macOS, Linux)
 
 ```powershell
-git clone --depth 1 https://github.com/kalgsto/airun.git "$env:TEMPirun"
-& "$env:TEMPirun\Install-AiRun.ps1" -NoPause
+git clone --depth 1 https://github.com/RealFearTheReaper/airun.git "$env:TEMP\airun"
+& "$env:TEMP\airun\Install-AiRun.ps1" -NoPause
 ```
 
 With a custom cloud-synced log folder and optional `grun` alias:
 
 ```powershell
-& "$env:TEMPirun\Install-AiRun.ps1" -LogDir "$HOME\My Drive\_Gemini_Drop\Run_Logs" -ExtraAliases @('grun') -NoPause
+& "$env:TEMP\airun\Install-AiRun.ps1" -LogDir "$HOME\My Drive\_Gemini_Drop\Run_Logs" -ExtraAliases @('grun') -NoPause
 ```
 
 ### Bash or Zsh (macOS, Linux, WSL)
 
 ```bash
 mkdir -p ~/.airun/bin
-curl -fsSL https://raw.githubusercontent.com/kalgsto/airun/main/airun.sh -o ~/.airun/bin/airun.sh
+curl -fsSL https://raw.githubusercontent.com/RealFearTheReaper/airun/main/airun.sh -o ~/.airun/bin/airun.sh
 chmod +x ~/.airun/bin/airun.sh
 echo 'source "$HOME/.airun/bin/airun.sh"' >> ~/.bashrc
 source ~/.airun/bin/airun.sh

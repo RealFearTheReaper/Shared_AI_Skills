@@ -2,6 +2,16 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.13.0] - 2026-12-15
+
+### Added
+- `skills/epistemic-discipline`: Added four-layer context compaction defense across `SKILL.md` (Rules 13-14: Post-Compaction Cold-Start Gate & Resume Pointers, Phase-Gated Clean-Room Handoff Trigger, and `Compaction summaries create false continuity` gotcha), `templates/epistemic_discipline_rule.md` (Rules 12-13), and new portable companion `templates/compaction_hooks_and_handoff.md` (5-line `Resume Pointers` header, `[CLEAN-ROOM HANDOFF]` fenced card template, cross-platform Python `.hooks/compaction_guard.py`, and `hooks.json` / `settings.json` wiring).
+- `skills/agent-self-improvement`: Added Post-Compaction Amnesia & False-Continuity Drift (`post_compaction_drift`) signal detection to Step 2.
+
+### Changed
+- `README.md`: Documented `compaction_hooks_and_handoff.md` and the four-layer context compaction defense (`v2.13.0`).
+- Updated remaining historical repository slugs to `RealFearTheReaper/`.
+
 ## [v2.12.2] - 2026-12-15
 
 ### Changed
@@ -34,7 +44,7 @@ All notable changes to this repository are documented here. Format follows [Keep
 ## [v2.10.0] - 2026-12-13
 
 ### Added
-- `skills/airun-terminal-logger`: Added write-first PowerShell 7 and Bash/Zsh write-first terminal command logger skill (`SKILL.md`, `references/cli-reference-and-bootstrap.md`) and portable `templates/airun_terminal_logger_rule.md` global rule, flushing `[AIRUN_INPUT]` / `[AIRUN_CMD]` to disk before parameter binding or execution and linking with standalone repository `kalgsto/airun`.
+- `skills/airun-terminal-logger`: Added write-first PowerShell 7 and Bash/Zsh write-first terminal command logger skill (`SKILL.md`, `references/cli-reference-and-bootstrap.md`) and portable `templates/airun_terminal_logger_rule.md` global rule, flushing `[AIRUN_INPUT]` / `[AIRUN_CMD]` to disk before parameter binding or execution and linking with standalone repository `RealFearTheReaper/airun`.
 
 ### Fixed
 - `CHANGELOG.md` & `README.md`: Removed duplicate `v2.0.0` changelog blocks and updated `ui-ux-craft` gate count to 6.
@@ -97,7 +107,7 @@ All notable changes to this repository are documented here. Format follows [Keep
 - Focused `Shared_AI_Skills` exclusively on general-purpose AI, developer workflow, and UI/UX skills.
 
 ### Removed
-- Migrated `skills/starfield-xedit-reference` to dedicated repository `kalgsto/Starfield-AI-Skills`.
+- Migrated `skills/starfield-xedit-reference` to dedicated repository `RealFearTheReaper/Starfield-AI-Skills`.
 ## [v1.3.1] - 2026-12-04
 
 ### Changed

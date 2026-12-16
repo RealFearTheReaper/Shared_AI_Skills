@@ -42,7 +42,7 @@ Ensure every user-executed terminal command records its exact input string to di
      - `[AIRUN_EXIT]` reports `STATUS=PASS` and `EXIT_CODE=0` (or inspect `[AIRUN_EXCEPTION]` / `[ERROR]` if `STATUS=FAIL` or `INTERRUPTED`).
 
 4. **Graceful bootstrap when `airun` is not yet installed.**
-   - If `airun` is not yet installed on the user's machine (or if synced log access is unavailable), offer the 1-step setup in `references/cli-reference-and-bootstrap.md` (from `kalgsto/airun`), or fall back to an inline `try / catch` wrapper without stalling the user's primary task.
+   - If `airun` is not yet installed on the user's machine (or if synced log access is unavailable), offer the 1-step setup in `references/cli-reference-and-bootstrap.md` (from `RealFearTheReaper/airun`), or fall back to an inline `try / catch` wrapper without stalling the user's primary task.
 
 ## Companion Global Rule Template
 
