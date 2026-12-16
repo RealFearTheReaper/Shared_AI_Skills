@@ -48,7 +48,8 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
 
 6. **Present a Confirm-First Report:**
    - Never modify skills or memories automatically during an audit.
-   - Output a concise priority table (`ID | Target | Layer | Signal | Drift/Gap | Source Session | Public Sync`) plus quote-verified before/after diffs citing both verbatim session evidence and exact target lines, then wait for explicit user approval.
+   - Output a compact 4-column priority table (`# | Target | Sync | Summary`) with short 1-line summaries and zero multi-sentence prose or long unbroken code paths inside cells so it renders with zero horizontal scrolling in agent chat UIs.
+   - Put full item metadata (`Full ID`, `Layer`, `Signal`, `Source Session`, and full file/rule paths) on a single compact metadata line directly above each quote-verified before/after diff section below, citing both verbatim session evidence and exact target lines, then wait for explicit user approval.
 
 ## Applying Approved Skill Patches (Rollback-Safe)
 

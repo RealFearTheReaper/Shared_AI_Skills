@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.12.2] - 2026-12-15
+
+### Changed
+- `skills/agent-self-improvement`: Switched the confirm-first audit Priority Table in Step 6 to a compact 4-column layout (`# | Target | Sync | Summary`) with full metadata (`Full ID`, `Layer`, `Signal`, `Source Session`, and target paths) placed on a dedicated line above each diff to prevent horizontal scrolling in agent chat UIs.
+
 ## [v2.12.1] - 2026-12-14
 
 ### Added
