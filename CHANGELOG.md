@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.15.3] - 2026-12-17
+
+### Added
+- `skills/agent-self-improvement`: Added the **3-Way Skill-Diagnostic Gate (Ablation Rubric)** in Step 4 and frontmatter description to distinguish unopened-skill trigger fixes (YAML description only) from opened-skill instruction/verifier fixes and 30+-day unused skill retirement.
+
 ## [v2.15.2] - 2026-12-17
 
 ### Changed
