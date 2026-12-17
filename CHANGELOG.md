@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.15.1] - 2026-12-16
+
+### Changed
+- `notebooks-first-research`: Added an explicit no-silent-fallback guardrail requiring agents to flag missing, `not-found`, or erroring notebook tools upfront before falling back to live web search or marking any claim `UNVERIFIED`.
+
 ## [v2.15.0] - 2026-12-16
 
 ### Added
