@@ -22,7 +22,7 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
 
 2. **Scope Recent Conversations & Silent Friction (Default Past 24 Hours):**
    - **Stage 1 (Cheap Statistical Pre-Filter):** List conversations from the lookback window and screen summaries/metadata first. Skip smooth Q&A or trivia threads with zero friction, and flag sessions showing workflow activity or anomaly indicators (repeated tool retries, recursive meta-summaries, stalled loops, or multi-turn friction).
-   - **Stage 2 (Targeted Deep Read):** Read full transcripts only for Stage 1 flagged sessions (delegate to parallel subagents if more than 8 flagged transcripts require reading).
+   - **Stage 2 (Targeted Deep Read):** Read full transcripts only for Stage 1 flagged sessions using batched parallel parent-thread transcript reads (do not delegate top-level user transcript reads to subagents, because subagents are scoped out of sibling user conversations).
    - Extract five classes of verifiable signal:
      - **Explicit User Corrections:** Verbatim user corrections, pushbacks, retries, or newly stated workflow rules and invariants.
      - **Silent Trajectory Friction:** Repeated tool retries, token spikes, recursive meta-summaries, stalled retry loops, parser/schema errors, or chat link/formatting mangling caused by the assistant even when the user did not complain.
