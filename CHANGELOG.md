@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.15.2] - 2026-12-17
+
+### Changed
+- `skills/ui-ux-craft`: Expanded the Desktop-Only (`>= 960px` floor) viewport exemption across `SKILL.md`, `templates/ui_ux_universal_defaults.md`, `references/critique-and-audit-checklist.md`, and `references/motion-and-desktop-ux.md` to cover declared data-dense engineering web workbenches alongside native desktop apps (verifying `>= 24x24px` SC 2.5.8 desktop targets and `0` overflow across `960x900` + `1280x900`/`1440x900` + `1920x1080` with a non-blocking `< 960px` browser fallback, while keeping public web apps and shared link viewers on full `390x844` + `44x44px` touch gates).
+
 ## [v2.15.1] - 2026-12-16
 
 ### Changed

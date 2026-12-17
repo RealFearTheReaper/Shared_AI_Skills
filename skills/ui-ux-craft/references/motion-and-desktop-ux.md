@@ -47,11 +47,11 @@ Serve first-time visitors and high-velocity power users on the same interface wi
 - **Verified End-State Completion (`Peak-End Rule`)**: Conclude builds, exports, syncs, and batch mutations with a verified end-state summary (exact count, destination/version confirmed, error status) and 1-click **Copy**, **Open**, or **Undo** actions.
 - **Full Keyboard Operability**: `Tab` / `Shift+Tab` with clear `:focus-visible` rings, roving-`tabindex` arrow navigation inside toolbars/tabs/menus/lists, `Escape` closing the topmost transient layer without side effects, and destructive buttons never auto-focused on `Enter`.
 
-## 4. Native Desktop Feel & Platform-Scoped Viewports (Tauri v2 / Rust `egui` / WebView2)
+## 4. Native Desktop Feel & Platform-Scoped Viewports (Tauri v2 / Rust `egui` / Engineering Web Workbenches)
 
-When building desktop-only native binaries or WebView2 desktop apps:
+When building desktop-only native binaries, WebView2 desktop apps, or declared Desktop-Only engineering web workbenches:
 
-- **Desktop-Only Native App Viewport Exemption**: For Windows-only or desktop-only native tools with a fixed minimum window width (`MIN_WINDOW_WIDTH >= 960px`), skip `390x844` mobile viewports and `@media (pointer: coarse)` `44x44px` touch gates. Design and run Gate 2 / Gate 5 audits at the app's minimum supported desktop width (`>= 960px` / half-screen snap) plus standard desktop (`1280x900+`).
+- **Desktop-Only Native App & Engineering Web Workbench Viewport Exemption (`>= 960px` Floor)**: Desktop-only native apps (`MIN_WINDOW_WIDTH >= 960px`), offline desktop browser compilers, and authenticated or specialized data-dense engineering, diffing, or reverse-engineering web workbenches whose `AGENTS.md` or `DESIGN.md` declares Desktop-Only (`>= 960px`) skip `390x844` mobile viewports, `@media (pointer: coarse)` `44x44px` touch gates, and Gate 7 `< 640px` mobile pill-hiding assertions. Design and run Gate 2 / Gate 5 audits for `>= 24x24px` WCAG 2.2 SC 2.5.8 desktop pointer targets and `0` horizontal overflow across the Desktop Viewport Matrix (`960x900` half-screen snap + `1280x900`/`1440x900` + `1920x1080` where applicable), keep a non-blocking `< 960px` horizontal-scroll fallback on browser workbenches, and keep companion public/shared link viewers `390x844` responsive.
 - **Selective text selection**: Set `user-select: none` on window chrome, sidebars, toolbars, tabs, and buttons so dragging does not highlight the UI; keep logs, code blocks, IDs, paths, and copyable data explicitly `user-select: text`.
 - **Cursor discipline**: Desktop controls (buttons, tabs, list rows) traditionally use the default arrow cursor (`cursor: default`), reserving `cursor: pointer` for true web links (`<a>`) - or keep cursor rules strictly consistent across the app.
 - **Bounded scroll regions**: Lock the root app shell to `100vh` (`overflow: hidden`) and scroll individual panes independently so the whole window never bounces or drags like a webpage.
