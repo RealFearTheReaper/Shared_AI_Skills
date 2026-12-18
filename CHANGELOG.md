@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.15.7] - 2026-12-18
+
+### Changed
+- `notebooks-first-research` & `epistemic-discipline`: Clarified built-in Notebook capability vs. deferred tool-loader unlocking so skill-gated runtimes check built-in Notebook capabilities before firing `not-found` fallbacks.
+
 ## [v2.15.6] - 2026-12-18
 
 ### Added

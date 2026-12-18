@@ -1,6 +1,6 @@
 ---
 name: notebooks-first-research
-description: Prioritizes the user's curated Gemini Notebooks over generic web searches and enforces a pre-search and pre-UNVERIFIED notebook gate. Use whenever a technical, scripting, modding, tooling, API, UI/UX, or reference question touches a domain that may be covered by one of the user's curated reference notebooks, including expanding deferred notebook tools before running generic web search or marking any claim UNVERIFIED.
+description: Prioritizes the user's curated Gemini Notebooks over generic web searches and enforces a pre-search and pre-UNVERIFIED notebook gate. Use whenever a technical, scripting, modding, tooling, API, UI/UX, or reference question touches a domain that may be covered by one of the user's curated reference notebooks, unlocking notebook tools via the environment's built-in Notebook capability, deferred tool-loader, or connected Notebook MCP before running generic web search or marking any claim UNVERIFIED.
 ---
 # Notebooks-First Research
 
@@ -14,9 +14,9 @@ Consult the user's curated reference notebooks before running generic web search
 
 ## Workflow
 
-1. **Expand deferred notebook tools first.**
-   - In environments where generic web search is directly callable but notebook tools (`notebooklm:list_notebooks`, `notebooklm:retrieve_relevant_chunks`, or an IDE Notebook MCP) are deferred behind a tool-loader, expand the notebook tools first. Never default to generic web search merely because it takes one fewer tool step.
-   - **Never fail silently if notebook tools are unavailable or error out:** If notebook tools are missing from the session's active/deferred toolset, return `not-found` on expansion, or fail with an auth/runtime error, explicitly flag that failure upfront in your response (stating what failed and that the curated notebook could not be queried) before falling back to live web search or marking any claim `UNVERIFIED`.
+1. **Unlock notebook tools first (built-in capability, deferred loader, or MCP).**
+   - In environments where generic web search is directly callable while notebook tools (`notebooklm:list_notebooks`, `notebooklm:retrieve_relevant_chunks`, or an IDE Notebook MCP) sit behind a built-in Notebook capability/skill or a deferred tool-loader, unlock the notebook tools first — checking the built-in Notebook capability whenever notebook tools are skill-gated rather than listed in the deferred tool-expander. Never default to generic web search merely because it takes one fewer tool step.
+   - **Never fail silently if notebook tools are unavailable or error out:** Only after checking the active runtime's built-in capability and deferred tool-loader (or connected IDE Notebook MCP), if notebook tools are genuinely absent from the session/client surface, return `not-found`, or fail with an auth/runtime error, explicitly flag that failure upfront in your response (stating what failed and that the curated notebook could not be queried) before falling back to live web search or marking any claim `UNVERIFIED`.
 
 2. **Discover available notebooks when unsure.**
    - If the user's notebook list is not already in context, list their notebooks first to check whether a matching reference notebook exists for the topic.
@@ -32,7 +32,7 @@ Consult the user's curated reference notebooks before running generic web search
 
 ## Gotchas
 
-- **Deferred-tool gravity:** Because web search is often immediately available while notebook tools require expansion, agents routinely skip notebooks under time/step pressure. Treat expanding and checking notebooks as a mandatory pre-search gate.
+- **Loader & deferred-tool gravity:** Because web search is often immediately available while notebook tools require loading a built-in Notebook capability or expanding deferred tools, agents routinely skip notebooks under time/step pressure — or check only the deferred tool-expander in runtimes where notebook tools are skill-gated. Treat unlocking and checking notebooks via the active runtime's loader as a mandatory pre-search gate.
 - **Silent tool-absence fallback:** Never quietly fall back to generic web search when notebook tools are missing, `not-found`, or erroring. Surface the missing or broken notebook access upfront so the user knows the answer is not notebook-grounded and can spot client/connector regressions immediately.
 - **Premature `UNVERIFIED` tags:** Tagging a detail `UNVERIFIED` after only a web search misses vetted facts already stored in the user's notebooks. Always check the matching notebook before declaring a gap.
 - **No speculative fan-out:** Do not query unrelated notebooks speculatively; match the topic to the relevant notebook first.
