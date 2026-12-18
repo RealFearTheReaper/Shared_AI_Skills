@@ -2,6 +2,15 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.15.6] - 2026-12-18
+
+### Added
+- `epistemic-discipline`: Added Rule 15 (**Warning Applicability, Test Citation & Prompt-Blind Diff Gate**, grounded in `arXiv:2612.25697` and `arXiv:2612.26660`) to `SKILL.md` and `templates/epistemic_discipline_rule.md`.
+- `agent-self-improvement`: Added **Prose-to-Static Shadow Dry-Run Graduation** (`"mode": "dry_run"` soak before `"enforce"`).
+
+### Changed
+- `agent-self-improvement`: Upgraded the 3-Way Skill-Diagnostic Gate with **Verification-Scope Priority** (`arXiv:2612.26833`) so post-load failures tighten deterministic end-state verification before rewriting workflow prose.
+
 ## [v2.15.5] - 2026-12-18
 
 ### Changed
