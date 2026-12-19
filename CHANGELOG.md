@@ -2,6 +2,16 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.15.8] - 2026-12-19
+
+### Added
+- `epistemic-discipline`: Documented fail-closed `stderr` diagnostic requirement for non-zero subprocess hook exits (`arXiv:2612.16477v2`) in `SKILL.md` (`Gotchas`).
+- `agent-self-improvement`: Required non-empty `rejected_rationale` (`>= 12` trimmed chars) on `wontfix` and `quarantined` ledger entries alongside `failure_lesson` (`>= 12` chars) on `rolled_back` entries so declined proposals never vanish in chat history.
+
+### Changed
+- `epistemic-discipline`: Hardened `.hooks/compaction_guard.py` in `templates/compaction_hooks_and_handoff.md` to emit explicit `[FAIL]` diagnostics to `sys.stderr` on unknown modes (exit `2`) and uncaught exceptions (exit `1`).
+- `agent-self-improvement`: Replaced legacy private drop-folder references in `SKILL.md` with portable Cold-Start Stranger placeholders.
+
 ## [v2.15.7] - 2026-12-18
 
 ### Changed

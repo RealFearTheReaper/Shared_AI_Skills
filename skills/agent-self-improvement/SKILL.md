@@ -4,7 +4,7 @@ description: Audits recent agent conversations (default past 24 hours), silent t
 ---
 # Agent Self-Improvement
 
-Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour` window) across recent conversations, active workflow memories, user skills, and synced local IDE/CLI agent configurations (`_Gemini_Drop\Antigravity_Config_Audit\latest`, when present), keeping every edit surgical, confirm-first, and rollback-safe.
+Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour` window) across recent conversations, active workflow memories, user skills, and synced local IDE/CLI agent configurations (`<your-audit-folder>/Antigravity_Config_Audit/latest`, when present), keeping every edit surgical, confirm-first, and rollback-safe.
 
 ## When to Use
 
@@ -16,9 +16,9 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
 ## Audit Workflow
 
 1. **Read `evolution_ledger.json` First:**
-   - Read `evolution_ledger.json` in `_Gemini_Drop\_Skill_Backups` (or initialize one if running for the first time).
+   - Read `evolution_ledger.json` in `<your-backups-folder>/_Skill_Backups` (or initialize one if running for the first time).
    - Check any `applied` entries currently in `monitoring` status against sessions from the lookback window: increment `runs_observed`, check both the target symptom and any listed `non_target_checks` for collateral regressions, flag any repeat failure or collateral break for rollback, and mark `verified` once 3 relevant sessions pass cleanly.
-   - Respect all `wontfix` entries, `failure_lesson` notes on rolled-back entries, and `banned_regression_tokens` so declined proposals and failed fix patterns are never re-suggested and retired paths, flags, or tool names are never re-introduced.
+   - Respect all `wontfix` / `quarantined` entries (requiring a non-empty `rejected_rationale` of `>= 12` trimmed chars), `failure_lesson` notes (`>= 12` trimmed chars) on `rolled_back` entries, and `banned_regression_tokens` so declined proposals and failed fix patterns are never re-suggested and retired paths, flags, or tool names are never re-introduced.
 
 2. **Scope Recent Conversations & Silent Friction (Default Past 24 Hours):**
    - **Stage 1 (Cheap Statistical Pre-Filter):** List conversations from the lookback window and screen summaries/metadata first. Skip smooth Q&A or trivia threads with zero friction, and flag sessions showing workflow activity or anomaly indicators (repeated tool retries, recursive meta-summaries, stalled loops, or multi-turn friction).
@@ -35,7 +35,7 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
    - **Provenance-Key & Contradiction-Quarantine Gate:** Before overwriting any verified rule or memory entry, require an explicit provenance key (exact run log, commit hash, or verbatim user quote). If a candidate update lacks verifiable provenance or contradicts an active verified rule without an explicit user override, record it as `quarantined` in `evolution_ledger.json` for ledger-grounded repair rather than silently overwriting the existing rule.
    - **Atomic Workflow Memories:** Inspect active workflow memories and keep each domain-scoped file concise (`<= 2,500` tokens) so updates never trigger monolithic overwrite loss (Context Collapse).
    - **User Skills:** Enforce one canonical home per rule - keep detailed domain checklists inside the matching skill and brief 1-line routing pointers in always-on memories or schedules.
-   - **Synced Local Agent Snapshot:** Inspect `_Gemini_Drop\Antigravity_Config_Audit\latest` (`MANIFEST.json`, global rules/skills, and project `AGENTS.md` files, when present) for cross-surface contradictions against cloud memories and skills.
+   - **Synced Local Agent Snapshot:** Inspect `<your-audit-folder>/Antigravity_Config_Audit/latest` (`MANIFEST.json`, global rules/skills, and project `AGENTS.md` files, when present) for cross-surface contradictions against cloud memories and skills.
    - **Cluster-Trace Repair on Alarm & Memory-Control Check:** Whenever a stale fact, retired path, rolled-back rule, or user-retracted/out-of-scope fact triggers an alarm in any layer, trace all linked copies, fragments, and derived summaries across active memories, user skills, local config snapshots (when present), and reference notebook digests (if available) and repair or purge the full cluster together in one diff (validating minimal benign loss via `non_target_checks`) rather than patching only the flagged entry.
    - **Reference Notebooks:** Flag upstream external documentation changes for curated reference notebooks (if available) rather than pasting bulky third-party docs into skills.
 
@@ -60,10 +60,10 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
 ## Applying Approved Skill Patches (Rollback-Safe)
 
 1. **Fresh-Read Before Snapshot & Patch (Anti-Clobber Gate):** Re-read the live target skill (including all sibling resource files under `references/`, `scripts/`, `templates/`, or `assets/`), rule, or memory in the exact same turn immediately before snapshotting and patching - never patch from an earlier turn's cached read.
-2. **Snapshot First:** Before updating any skill or memory, save a raw UTF-8 without BOM backup (`YYYY-MM-DD_<name>_SKILL.md` or `_MEMORY.md`) into `_Gemini_Drop\_Skill_Backups`.
+2. **Snapshot First:** Before updating any skill or memory, save a raw UTF-8 without BOM backup (`YYYY-MM-DD_<name>_SKILL.md` or `_MEMORY.md`) into `<your-backups-folder>/_Skill_Backups`.
 3. **Apply Surgical Edits:** Modify only the affected lines (typically 2 to 8 lines) rather than rewriting the entire file from scratch.
 4. **Preserve Multi-File Skills:** For multi-file skills containing bundled `references/`, `scripts/`, or `assets/` directories, fetch all bundled resources into a local directory first and update via `skill_dir` so bundled files are never wiped.
-5. **Update `evolution_ledger.json`:** Append new events rather than silently erasing history, move the prior `evolution_ledger.json` to `_Superseded` (when using mirrored cloud folders), and write the updated `evolution_ledger.json` recording `applied` (`monitoring`) with `non_target_checks`, `wontfix` outcomes, or a 1-line `failure_lesson` on any `rolled_back` entry so failed fix patterns are distilled into explicit negative rules.
+5. **Update `evolution_ledger.json`:** Append new events rather than silently erasing history, move the prior `evolution_ledger.json` to an archive folder such as `_Superseded` (when using mirrored cloud folders), and write the updated `evolution_ledger.json` recording `applied` (`monitoring`) with `non_target_checks`, a non-empty `rejected_rationale` (`>= 12` trimmed chars) on every `wontfix` or `quarantined` entry, and a 1-line `failure_lesson` (`>= 12` trimmed chars) on any `rolled_back` entry so declined proposals and failed fix patterns never vanish in chat history.
 
 ## Gotchas
 
@@ -76,4 +76,4 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
 
 - **Confirm-First Approval Gate:** Never apply skill, rule, or memory mutations automatically during an audit; always show surgical before/after diffs and wait for approval.
 - **Pre-Patch Backups, Fresh-Read & Multi-File Safety:** Always re-read the live target skill (and sibling resource files) or memory in the exact same turn immediately before snapshotting and patching, write a raw UTF-8 backup to `_Skill_Backups` before patching, and always update multi-file skills via `skill_dir` with all bundled `references/` preserved.
-- **Ledger, Collateral-Check & `wontfix` Continuity:** Always read `evolution_ledger.json` first so `non_target_checks`, `failure_lesson` anti-patterns, `wontfix` items, and `banned_regression_tokens` persist across sessions.
+- **Ledger, Collateral-Check & `wontfix` Continuity:** Always read `evolution_ledger.json` first so `non_target_checks`, non-empty `rejected_rationale` (`>= 12` chars) on `wontfix`/`quarantined` items, `failure_lesson` anti-patterns (`>= 12` chars) on `rolled_back` items, and `banned_regression_tokens` persist across sessions.

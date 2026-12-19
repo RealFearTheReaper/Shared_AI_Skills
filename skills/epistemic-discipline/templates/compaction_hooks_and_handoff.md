@@ -141,11 +141,20 @@ def main() -> int:
     ns = parser.parse_args()
     if ns.mode == "pre-compact":
         return cmd_pre_compact(ns.repo.resolve())
-    return cmd_session_start(ns.repo.resolve())
+    if ns.mode == "session-start":
+        return cmd_session_start(ns.repo.resolve())
+    sys.stderr.write(f"[FAIL] compaction_guard.py: unknown mode {ns.mode!r}\n")
+    return 2
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception as exc:
+        sys.stderr.write(f"[FAIL] compaction_guard.py ({type(exc).__name__}): {exc}\n")
+        sys.exit(1)
 ```
 
 ## 4. Harness Wiring Examples
