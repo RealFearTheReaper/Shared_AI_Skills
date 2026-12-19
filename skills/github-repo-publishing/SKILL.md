@@ -29,7 +29,7 @@ Ensure every GitHub repository setup, update, rename, and release follows clean 
 
 4. **Include the core repository baseline files on initial setup.**
    - `README`: Two-Layer Plain-English structure - open with a plain-English problem/payoff hook (`<= 22` words/sentence average, max 2-word noun stacks, zero scope-narrowing examples), followed by structured technical tables, quick-start commands, and deep specs below. Avoid raw horizontal rules (`---`) that fragment short sections.
-   - `CHANGELOG`: Brief, no-fluff Keep a Changelog format (`## [vX.Y.Z] - YYYY-MM-DD` with short `Added` / `Changed` / `Fixed` bullets).
+   - `CHANGELOG`: Brief, no-fluff Keep a Changelog format (`## [vX.Y.Z] - YYYY-MM-DD` with short `Added` / `Changed` / `Fixed` bullets using 1-byte ASCII `-` hyphens and zero Unicode em/en-dashes).
    - `LICENSE`: MIT License by default for open tools and skills unless another license is specified.
    - `.gitignore`: Exclude OS, editor, and backup noise (`Thumbs.db`, `desktop.ini`, `.DS_Store`, `*.bak*`, `.vscode/`).
 
@@ -38,7 +38,7 @@ Ensure every GitHub repository setup, update, rename, and release follows clean 
 
 6. **Use clean commits, SemVer tags, and GitHub Releases for milestones.**
    - Write short, imperative commit messages (`Add ...`, `Fix ...`, `Update ...`).
-   - Update `CHANGELOG` on every meaningful release, tag with SemVer (`v1.0.0`, `v1.1.0`, `v1.1.1`), and publish a matching GitHub Release (`gh release create vX.Y.Z --title "vX.Y.Z" --notes "..."`).
+   - Update `CHANGELOG` on every meaningful release, tag with SemVer (`v1.0.0`, `v1.1.0`, `v1.1.1`), and publish a matching GitHub Release (`gh release create vX.Y.Z --title "vX.Y.Z" --notes "..."` with zero em/en-dashes in release notes).
 
 7. **Choose the lowest-friction publish channel for the user's device.**
    - **At a desktop/laptop:** Use hardened PowerShell 7 (`#Requires -Version 7.0`, `$ErrorActionPreference = 'Stop'`, `$PSNativeCommandUseErrorActionPreference = $false`, `Test-Path -LiteralPath`, `git -C <repo>`, explicit `$LASTEXITCODE` checks, UTF-8 without BOM writes, zero `-NoProfile` flags). Pause 3-4 seconds (with one retry) between `gh pr create` and `gh pr merge` to avoid transient GitHub GraphQL mergeability races.

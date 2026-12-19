@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.15.10] - 2026-12-19
+
+### Changed
+- `github-repo-publishing`: Enforced 1-byte ASCII `-` hyphens (zero Unicode em/en-dashes) in Keep-a-Changelog `CHANGELOG` bullets and `gh release create --notes` payloads to prevent console codepage mojibake and keep release notes crisp.
+
 ## [v2.15.9] - 2026-12-19
 
 ### Changed
