@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.15.9] - 2026-12-19
+
+### Changed
+- `epistemic-discipline`: Added source-lineage deduplication to Rule 5, the `Secondary summaries drift and echo` gotcha, and the companion always-on `epistemic_discipline_rule.md` template so echoed secondary reports, forks, cached projections, or agent passes sharing one upstream source are counted as a single evidentiary lineage rather than independent confirmation.
+
 ## [v2.15.8] - 2026-12-19
 
 ### Added
