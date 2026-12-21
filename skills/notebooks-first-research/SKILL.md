@@ -1,6 +1,6 @@
 ---
 name: notebooks-first-research
-description: Prioritizes the user's curated Gemini Notebooks over generic web searches and enforces a pre-search and pre-UNVERIFIED notebook gate. Use whenever a technical, scripting, modding, tooling, API, UI/UX, or reference question touches a domain that may be covered by one of the user's curated reference notebooks, unlocking notebook tools via the environment's built-in Notebook capability, deferred tool-loader, or connected Notebook MCP before running generic web search or marking any claim UNVERIFIED.
+description: Prioritizes the user's curated Gemini Notebooks over generic web searches and enforces a pre-search and pre-UNVERIFIED notebook gate across native Notebook tools, IDE Notebook MCP servers, local Desktop NotebookBridge FTS5/File-IPC mirrors, and synced _Notebook_Mirrors cloud digests before running generic web search or marking any claim UNVERIFIED.
 ---
 # Notebooks-First Research
 
@@ -14,15 +14,20 @@ Consult the user's curated reference notebooks before running generic web search
 
 ## Workflow
 
-1. **Unlock notebook tools first (built-in capability, deferred loader, or MCP).**
-   - In environments where generic web search is directly callable while notebook tools (`notebooklm:list_notebooks`, `notebooklm:retrieve_relevant_chunks`, or an IDE Notebook MCP) sit behind a built-in Notebook capability/skill or a deferred tool-loader, unlock the notebook tools first — checking the built-in Notebook capability whenever notebook tools are skill-gated rather than listed in the deferred tool-expander. Never default to generic web search merely because it takes one fewer tool step.
-   - **Never fail silently if notebook tools are unavailable or error out:** Only after checking the active runtime's built-in capability and deferred tool-loader (or connected IDE Notebook MCP), if notebook tools are genuinely absent from the session/client surface, return `not-found`, or fail with an auth/runtime error, explicitly flag that failure upfront in your response (stating what failed and that the curated notebook could not be queried) before falling back to live web search or marking any claim `UNVERIFIED`.
+1. **Resolve the highest-fidelity notebook path available (4-tier ladder).**
+   - **Tier 1 - Native Notebook capability, deferred loader, or connected MCP:** In runtimes where notebook tools (`notebooklm:list_notebooks`, `notebooklm:retrieve_relevant_chunks`, or a connected IDE Notebook MCP server such as `notebook_list` / `notebook_query`) sit behind a built-in Notebook capability/skill or deferred tool-loader, unlock and check them first. Never skip to generic web search merely because it takes one fewer tool step.
+   - **Tier 2 - Local Desktop `NotebookBridge` (full raw sources + live File-IPC, zero network prompts):** In desktop Task-mode runtimes where built-in `notebooklm:*` tools and MCP servers are absent, check whether a connected local `NotebookBridge` folder exists (`C:\Users\*\NotebookBridge\notebook_bridge_core.py` on Windows or `~/NotebookBridge/notebook_bridge_core.py` on macOS/Linux) and invoke it with `RequiresNetworkAccess: false` using its local `venv` Python (`venv\Scripts\python.exe` or `venv/bin/python`):
+     - Discover notebooks: `notebook_bridge_core.py list`
+     - Fast BM25 chunk retrieval across all raw sources (`< 5 ms`): `notebook_bridge_core.py search --notebook "<slot|slug|uuid|title>" --query "<terms>" --limit 8` (and `source --source-id "<uuid>"` when full raw document context is needed).
+     - Live cloud Notebook RAG synthesis via host File-IPC watcher (when cross-chunk synthesis or freshly added sources are needed): `notebook_bridge_core.py ask-live --action query --notebook "<slot|slug|uuid|title>" --query "<question>" --timeout 90`
+   - **Tier 3 - Synced `_Notebook_Mirrors` cloud digest fallback (if available):** If Tiers 1 and 2 are unavailable while cloud Drive tools are active, check `_Notebook_Mirrors` (`notebooks_registry.json`, `INDEX.md`, and the matching domain mirror file) before falling back to web search, and note upfront that the answer used the compact Drive mirror digest rather than full raw notebook sources.
+   - **Tier 4 - Explicit failure disclosure before web fallback:** Only if Tiers 1-3 are all absent, `not-found`, or erroring, explicitly flag that failure upfront in your response (stating what failed and that curated notebooks could not be queried) before falling back to live web search (`google:search`) or marking any claim `UNVERIFIED`.
 
 2. **Discover available notebooks when unsure.**
-   - If the user's notebook list is not already in context, list their notebooks first to check whether a matching reference notebook exists for the topic.
+   - If the user's notebook list is not already in context, list their notebooks first (via Tier 1 `list_notebooks` / `notebook_list`, Tier 2 `notebook_bridge_core.py list`, or Tier 3 `notebooks_registry.json`) to confirm whether a matching reference notebook exists.
 
 3. **Query the matching notebook before web search or `UNVERIFIED`.**
-   - Retrieve relevant chunks from the matching notebook before running generic web search.
+   - Retrieve relevant chunks or live synthesis from the matching notebook before running generic web search.
    - Never mark a domain claim `UNVERIFIED` until the matching notebook has been queried and confirmed not to contain the answer.
    - Prefer exact commands, flags, schemas, suffixes, and gotchas found in the user's curated sources.
 
@@ -32,8 +37,9 @@ Consult the user's curated reference notebooks before running generic web search
 
 ## Gotchas
 
-- **Loader & deferred-tool gravity:** Because web search is often immediately available while notebook tools require loading a built-in Notebook capability or expanding deferred tools, agents routinely skip notebooks under time/step pressure — or check only the deferred tool-expander in runtimes where notebook tools are skill-gated. Treat unlocking and checking notebooks via the active runtime's loader as a mandatory pre-search gate.
-- **Silent tool-absence fallback:** Never quietly fall back to generic web search when notebook tools are missing, `not-found`, or erroring. Surface the missing or broken notebook access upfront so the user knows the answer is not notebook-grounded and can spot client/connector regressions immediately.
+- **Loader & deferred-tool gravity:** Because web search is often immediately available while notebook tools require loading a built-in Notebook capability, expanding deferred tools, or running `notebook_bridge_core.py`, agents routinely skip notebooks under time/step pressure. Treat the 4-tier notebook check as a mandatory pre-search gate.
+- **Zero-popup sandbox execution on Desktop:** When calling `notebook_bridge_core.py` (`list`, `search`, `source`, or `ask-live`) from a desktop sandbox, always keep `RequiresNetworkAccess: false`; both the local SQLite FTS5 index and the host File-IPC watcher operate purely over local files without triggering network approval prompts.
+- **Silent tool-absence fallback:** Never quietly fall back to generic web search when all notebook tiers are missing or erroring, and never present a Tier 3 summary-digest hit without noting that full raw sources were not queried.
 - **Premature `UNVERIFIED` tags:** Tagging a detail `UNVERIFIED` after only a web search misses vetted facts already stored in the user's notebooks. Always check the matching notebook before declaring a gap.
 - **No speculative fan-out:** Do not query unrelated notebooks speculatively; match the topic to the relevant notebook first.
 - **IDE / MCP parity:** In external IDEs or agents (such as Google Antigravity) with a read-only Notebook MCP server, follow the same notebook-first order via the MCP query tool.

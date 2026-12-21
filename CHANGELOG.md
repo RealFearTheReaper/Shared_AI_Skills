@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.16.1] - 2026-12-21
+
+### Changed
+- `skills/notebooks-first-research`: Upgraded to a 4-tier notebook resolution ladder supporting native Notebook tools/MCP (Tier 1), zero-popup local desktop `NotebookBridge` SQLite FTS5 raw-source search and host File-IPC live RAG synthesis (Tier 2), synced `_Notebook_Mirrors` cloud digests (Tier 3), and explicit failure disclosure before web fallback (Tier 4).
+
 ## [2.16.0] - 2026-12-21
 
 ### Added
