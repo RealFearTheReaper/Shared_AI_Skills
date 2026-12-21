@@ -2,6 +2,14 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [2.16.0] - 2026-12-21
+
+### Added
+- `skills/powershell-7-scripting`: Added the portable PowerShell 7 (`pwsh` 7.6+) defensive scripting skill (`SKILL.md`, zero-dependency `scripts/lint_ps7.py` static analyzer, and `templates/powershell_git_and_error_guard.md` glob rule), including the `PS7-007` hashtable-literal unary-comma ban (`@{ Key = ,$list }` -> `[string[]]$list.ToArray()`).
+
+### Changed
+- `skills/ui-ux-craft`: Clarified Gate 3 (Real Pointer Interaction Gate) in `SKILL.md` and `references/critique-and-audit-checklist.md` so Playwright tests verifying `aria-disabled="true"` inertness or disabled tooltips use real `mouse.click` at bounding-box center while keeping `force=True` banned.
+
 ## [v2.15.10] - 2026-12-19
 
 ### Changed

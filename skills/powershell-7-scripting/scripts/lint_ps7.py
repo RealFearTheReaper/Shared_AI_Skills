@@ -1,0 +1,874 @@
+#!/usr/bin/env python3
+"""Deterministic pre-flight static analyzer for PowerShell 7 (pwsh) .ps1/.psm1/.psd1 scripts.
+
+Provides pre-delivery syntax and runtime-trap verification in environments without pwsh
+(such as Linux sandboxes or cloud agent VMs) with parity against PowerShell AST checks:
+  - PS7-001: Pure 7-bit ASCII (zero UTF-8 BOM, zero bytes > 0x7F) and Windows CRLF line endings.
+  - PS7-002: Proper here-string framing (@' / @" at EOL, closing '@ / "@ at column 0) and balanced (), {}, [].
+  - PS7-003: Disallowed backtick escapes (e.g. Markdown backticks, `0, `u) or unbraced $var: inside "..." / @"..."@.
+  - PS7-004: Reserved automatic variable parameter names ($Args, $Input) inside param(...).
+  - PS7-005: [Parameter(Mandatory)] on mutable/generic collections (List, HashSet, Queue, ConcurrentQueue,
+             Stack, Hashtable, Dictionary, ArrayList) or (--strict-arrays) typed arrays without [AllowEmptyCollection()],
+             plus Write-Log $Message missing [AllowEmptyString()].
+  - PS7-006: Byte-array widening (`+ [byte]...` -> object[]) and 1-arg BinaryWriter.Write($buf) corruption traps.
+  - PS7-007: Unary-comma `return ,$expr` inside a helper combined with `@(Helper-Name ...)` caller double-wrapping.
+  - PS7-008: `Join-Path` on unverified non-system drive letters ('D:\\', 'G:\\', etc. -> PSDrive DriveNotFoundException).
+  - PS7-009: Mutually exclusive cmdlet parameter sets (`Split-Path -LiteralPath ... -Parent`, `-LiteralPath` wildcards,
+             `Register-ScheduledTask -Principal` alongside `-Action`/`-Trigger`).
+  - PS7-011: Fatal background-threadpool Runspace crash delegates (`add_OutputDataReceived`, `add_ErrorDataReceived`,
+             `DataReceivedEventHandler`).
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Set, Tuple
+
+
+ALLOWED_EXPANDABLE_ESCAPES = frozenset({"r", "n", "t", '"', "$", "`", "a", "b", "e", "f", "v"})
+
+MUTABLE_COLLECTION_RE = re.compile(
+    r"(?ix)^(?:"
+    r"(?:System\.Collections\.(?:Generic\.|Concurrent\.|ObjectModel\.)?)?"
+    r"(?:List|IList|HashSet|ISet|Queue|ConcurrentQueue|Stack|ConcurrentStack|"
+    r"Dictionary|ConcurrentDictionary|Collection|ObservableCollection|ReadOnlyCollection)\s*\[.+\]"
+    r"|"
+    r"(?:System\.Collections\.)?(?:Hashtable|ArrayList|Queue|Stack)"
+    r")$"
+)
+
+TYPED_ARRAY_RE = re.compile(r"(?ix)^.+\[\s*\]$|^(?:System\.)?Array$")
+
+
+@dataclass
+class LintIssue:
+    path: str
+    line: int
+    code: str
+    severity: str  # "ERROR" or "WARN"
+    message: str
+
+
+@dataclass
+class Token:
+    kind: str  # CODE, SQ_STR, DQ_STR, HERE_SQ, HERE_DQ
+    text: str
+    line: int
+    col: int
+
+
+def tokenize_ps7(text: str, filepath: str, issues: List[LintIssue]) -> Tuple[List[Token], str]:
+    """Tokenizes PowerShell 7 source while preserving a line-aligned masked code buffer."""
+    tokens: List[Token] = []
+    masked_chars: List[str] = []
+    n = len(text)
+    i = 0
+    line = 1
+    col = 0
+
+    def advance(ch: str, mask_ch: Optional[str] = None) -> None:
+        nonlocal line, col
+        if ch == "\n":
+            masked_chars.append("\n")
+            line += 1
+            col = 0
+        elif ch == "\r":
+            masked_chars.append("\r")
+        else:
+            masked_chars.append(ch if mask_ch is None else mask_ch)
+            col += 1
+
+    while i < n:
+        ch = text[i]
+
+        # Block comment <# ... #>
+        if ch == "<" and (i + 1) < n and text[i + 1] == "#":
+            start_line = line
+            advance(text[i], " ")
+            advance(text[i + 1], " ")
+            i += 2
+            closed = False
+            while i < n:
+                if text[i] == "#" and (i + 1) < n and text[i + 1] == ">":
+                    advance(text[i], " ")
+                    advance(text[i + 1], " ")
+                    i += 2
+                    closed = True
+                    break
+                advance(text[i], " ")
+                i += 1
+            if not closed:
+                issues.append(LintIssue(filepath, start_line, "PS7-002", "ERROR", "Unclosed <# ... #> block comment."))
+            continue
+
+        # Line comment # ...
+        if ch == "#":
+            while i < n and text[i] not in "\r\n":
+                advance(text[i], " ")
+                i += 1
+            continue
+
+        # Here-string @' ... '@ or @" ... "@ (must be followed immediately by \r\n or \n)
+        if ch == "@" and (i + 1) < n and text[i + 1] in ("'", '"'):
+            quote_ch = text[i + 1]
+            after_q = i + 2
+            if after_q < n and (text[after_q] == "\n" or (text[after_q] == "\r" and (after_q + 1) < n and text[after_q + 1] == "\n")):
+                start_line = line
+                start_col = col
+                buf = [text[i], text[i + 1]]
+                advance(text[i], "'")
+                advance(text[i + 1], "'")
+                i += 2
+                if text[i] == "\r":
+                    buf.append("\r")
+                    advance("\r")
+                    i += 1
+                buf.append("\n")
+                advance("\n")
+                i += 1
+
+                closed = False
+                while i < n:
+                    if col == 0 and text[i] == quote_ch and (i + 1) < n and text[i + 1] == "@":
+                        after_close = i + 2
+                        if after_close == n or text[after_close] in "\r\n":
+                            buf.append(text[i])
+                            buf.append(text[i + 1])
+                            advance(text[i], "'")
+                            advance(text[i + 1], "'")
+                            i += 2
+                            closed = True
+                            break
+                        else:
+                            issues.append(
+                                LintIssue(
+                                    filepath,
+                                    line,
+                                    "PS7-002",
+                                    "ERROR",
+                                    f"Closing here-string terminator '{quote_ch}@' at column 0 has trailing characters on the same line.",
+                                )
+                            )
+                    # Check indented closing here-string mistake
+                    if col > 0 and text[i] == quote_ch and (i + 1) < n and text[i + 1] == "@":
+                        line_start = text.rfind("\n", 0, i) + 1
+                        prefix = text[line_start:i]
+                        after_close = i + 2
+                        if prefix.strip() == "" and (after_close == n or text[after_close] in "\r\n"):
+                            issues.append(
+                                LintIssue(
+                                    filepath,
+                                    line,
+                                    "PS7-002",
+                                    "ERROR",
+                                    f"Indented closing here-string terminator '{quote_ch}@' (must start strictly at column 0).",
+                                )
+                            )
+                    buf.append(text[i])
+                    advance(text[i], "_")
+                    i += 1
+
+                if not closed:
+                    issues.append(
+                        LintIssue(
+                            filepath,
+                            start_line,
+                            "PS7-002",
+                            "ERROR",
+                            f"Unclosed here-string @{quote_ch} (ensure closing {quote_ch}@ is at column 0 on its own line).",
+                        )
+                    )
+                tok_kind = "HERE_DQ" if quote_ch == '"' else "HERE_SQ"
+                tokens.append(Token(tok_kind, "".join(buf), start_line, start_col))
+                continue
+
+        # Single-quoted literal string '...'
+        if ch == "'":
+            start_line = line
+            start_col = col
+            buf = ["'"]
+            advance("'", "'")
+            i += 1
+            closed = False
+            while i < n:
+                c = text[i]
+                if c == "'":
+                    if (i + 1) < n and text[i + 1] == "'":
+                        buf.append("''")
+                        advance("'", "_")
+                        advance("'", "_")
+                        i += 2
+                        continue
+                    buf.append("'")
+                    advance("'", "'")
+                    i += 1
+                    closed = True
+                    break
+                buf.append(c)
+                advance(c, "_")
+                i += 1
+            if not closed:
+                issues.append(LintIssue(filepath, start_line, "PS7-002", "ERROR", "Unclosed single-quoted string literal."))
+            tokens.append(Token("SQ_STR", "".join(buf), start_line, start_col))
+            continue
+
+        # Double-quoted expandable string "..." (accounting for nested $(...) subexpressions)
+        if ch == '"':
+            start_line = line
+            start_col = col
+            buf = ['"']
+            advance('"', '"')
+            i += 1
+            closed = False
+            subexpr_depth = 0
+            in_sub_sq = False
+            while i < n:
+                c = text[i]
+                if subexpr_depth > 0:
+                    if in_sub_sq:
+                        if c == "'":
+                            if (i + 1) < n and text[i + 1] == "'":
+                                buf.append("''")
+                                advance("'", "_")
+                                advance("'", "_")
+                                i += 2
+                                continue
+                            in_sub_sq = False
+                        buf.append(c)
+                        advance(c, "_")
+                        i += 1
+                        continue
+                    if c == "'":
+                        in_sub_sq = True
+                        buf.append(c)
+                        advance(c, "_")
+                        i += 1
+                        continue
+                    if c == "(":
+                        subexpr_depth += 1
+                    elif c == ")":
+                        subexpr_depth -= 1
+                    buf.append(c)
+                    advance(c, "_")
+                    i += 1
+                    continue
+
+                if c == "`":
+                    buf.append("`")
+                    advance("`", "_")
+                    i += 1
+                    if i < n:
+                        buf.append(text[i])
+                        advance(text[i], "_")
+                        i += 1
+                    continue
+                if c == "$" and (i + 1) < n and text[i + 1] == "(":
+                    subexpr_depth = 1
+                    buf.append("$(")
+                    advance("$", "_")
+                    advance("(", "_")
+                    i += 2
+                    continue
+                if c == '"':
+                    if (i + 1) < n and text[i + 1] == '"':
+                        buf.append('""')
+                        advance('"', "_")
+                        advance('"', "_")
+                        i += 2
+                        continue
+                    buf.append('"')
+                    advance('"', '"')
+                    i += 1
+                    closed = True
+                    break
+                buf.append(c)
+                advance(c, "_")
+                i += 1
+            if not closed:
+                issues.append(LintIssue(filepath, start_line, "PS7-002", "ERROR", "Unclosed double-quoted string literal."))
+            tokens.append(Token("DQ_STR", "".join(buf), start_line, start_col))
+            continue
+
+        # Backtick escape outside string (e.g. line continuation or char escape)
+        if ch == "`":
+            advance(ch)
+            i += 1
+            if i < n and text[i] not in "\r\n":
+                advance(text[i])
+                i += 1
+            continue
+
+        advance(ch)
+        i += 1
+
+    return tokens, "".join(masked_chars)
+
+
+def check_expandable_strings(tokens: List[Token], filepath: str, issues: List[LintIssue]) -> None:
+    """PS7-003: Check expandable double-quoted strings for disallowed backticks and unbraced $var:."""
+    unbraced_colon_re = re.compile(
+        r"\$(?!(?i:env|script|global|local|private|using|variable|function|alias|drive):)([A-Za-z_][A-Za-z0-9_]*):"
+    )
+    for tok in tokens:
+        if tok.kind not in ("DQ_STR", "HERE_DQ"):
+            continue
+        raw = tok.text
+        inner = raw[2:-2] if tok.kind == "HERE_DQ" else raw[1:-1]
+        cur_line = tok.line
+
+        # Track nested $(...) so backticks or colons inside subexpressions aren't misattributed
+        idx = 0
+        sub_depth = 0
+        in_sq = False
+        cleaned_for_colon: List[str] = []
+        while idx < len(inner):
+            c = inner[idx]
+            if c == "\n":
+                cur_line += 1
+                cleaned_for_colon.append("\n")
+                idx += 1
+                continue
+            if sub_depth > 0:
+                if in_sq:
+                    if c == "'":
+                        if (idx + 1) < len(inner) and inner[idx + 1] == "'":
+                            idx += 2
+                            continue
+                        in_sq = False
+                    idx += 1
+                    continue
+                if c == "'":
+                    in_sq = True
+                elif c == "(":
+                    sub_depth += 1
+                elif c == ")":
+                    sub_depth -= 1
+                idx += 1
+                continue
+
+            if c == "$" and (idx + 1) < len(inner) and inner[idx + 1] == "(":
+                sub_depth = 1
+                idx += 2
+                continue
+
+            if c == "`":
+                if (idx + 1) >= len(inner):
+                    issues.append(
+                        LintIssue(filepath, cur_line, "PS7-003", "ERROR", "Trailing backtick inside double-quoted string.")
+                    )
+                    break
+                nxt = inner[idx + 1]
+                if nxt == "\r" or nxt == "\n":
+                    idx += 1
+                    continue
+                if nxt not in ("r", "n", "t", '"', "$", "`"):
+                    issues.append(
+                        LintIssue(
+                            filepath,
+                            cur_line,
+                            "PS7-003",
+                            "ERROR",
+                            f"Disallowed backtick escape (`{nxt}) inside double-quoted string; use single-quoted '...' or @'...'@.",
+                        )
+                    )
+                    break
+                idx += 2
+                continue
+
+            cleaned_for_colon.append(c)
+            idx += 1
+
+        # Check unbraced $var: drive-qualified lookup bug
+        for off_idx, sub_ln in enumerate("".join(cleaned_for_colon).splitlines()):
+            m_col = unbraced_colon_re.search(sub_ln)
+            if m_col:
+                issues.append(
+                    LintIssue(
+                        filepath,
+                        tok.line + off_idx,
+                        "PS7-003",
+                        "ERROR",
+                        f"Unbraced '${m_col.group(1)}:' inside expandable string parses as PSDrive scope; wrap as '${{{m_col.group(1)}}}:'.",
+                    )
+                )
+
+
+def find_matching_paren(text: str, open_idx: int, open_ch: str = "(", close_ch: str = ")") -> int:
+    depth = 0
+    for i in range(open_idx, len(text)):
+        if text[i] == open_ch:
+            depth += 1
+        elif text[i] == close_ch:
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def split_top_level_commas(param_body: str) -> List[Tuple[int, str]]:
+    """Splits a param(...) body on top-level commas, returning (char_offset, segment)."""
+    parts: List[Tuple[int, str]] = []
+    depth_p = 0
+    depth_b = 0
+    depth_c = 0
+    start = 0
+    for i, ch in enumerate(param_body):
+        if ch == "(":
+            depth_p += 1
+        elif ch == ")":
+            depth_p = max(0, depth_p - 1)
+        elif ch == "[":
+            depth_b += 1
+        elif ch == "]":
+            depth_b = max(0, depth_b - 1)
+        elif ch == "{":
+            depth_c += 1
+        elif ch == "}":
+            depth_c = max(0, depth_c - 1)
+        elif ch == "," and depth_p == 0 and depth_b == 0 and depth_c == 0:
+            parts.append((start, param_body[start:i]))
+            start = i + 1
+    parts.append((start, param_body[start:]))
+    return parts
+
+
+def parse_param_segment(segment: str) -> Tuple[List[str], Optional[re.Match]]:
+    """Extracts leading top-level [...] attribute/type blocks and the parameter $Name match after them."""
+    blocks: List[str] = []
+    i = 0
+    n = len(segment)
+    while i < n:
+        if segment[i].isspace():
+            i += 1
+            continue
+        if segment[i] == "[":
+            end_i = find_matching_paren(segment, i, "[", "]")
+            if end_i != -1:
+                blocks.append(segment[i + 1 : end_i].strip())
+                i = end_i + 1
+                continue
+        break
+    var_m = re.match(r"\$([A-Za-z_][A-Za-z0-9_]*)", segment[i:])
+    if not var_m:
+        return blocks, None
+    # Re-anchor match to full segment coordinates
+    full_m = re.search(r"\$([A-Za-z_][A-Za-z0-9_]*)", segment[i:])
+    return blocks, (i + full_m.start(), full_m.group(1)) if full_m else (blocks, None)
+
+
+def is_attribute_block(block: str) -> bool:
+    if "(" in block and block.endswith(")"):
+        return True
+    low = block.lower().strip()
+    return low in (
+        "cmdletbinding",
+        "allowemptystring",
+        "allowemptycollection",
+        "allownull",
+        "validatenotnull",
+        "validatenotnullorempty",
+        "validatenotnullorwhitespace",
+    )
+
+
+def check_params_and_functions(
+    masked: str,
+    raw_text: str,
+    filepath: str,
+    issues: List[LintIssue],
+    strict_arrays: bool,
+) -> None:
+    """Checks PS7-004 ($Args/$Input), PS7-005 (Mandatory empty collections & Write-Log), and PS7-007 (return , + @())."""
+    line_starts = [0]
+    for idx, ch in enumerate(masked):
+        if ch == "\n":
+            line_starts.append(idx + 1)
+
+    def offset_to_line(off: int) -> int:
+        lo, hi = 0, len(line_starts) - 1
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if line_starts[mid] <= off:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        return hi + 1
+
+    # Inspect all param(...) blocks
+    for m_param in re.finditer(r"(?i)\bparam\s*\(", masked):
+        open_p = masked.find("(", m_param.start())
+        close_p = find_matching_paren(masked, open_p, "(", ")")
+        if close_p == -1:
+            continue
+
+        # Determine enclosing function name if this param() belongs to `function <Name> { param(...) }`
+        before_param = masked[max(0, m_param.start() - 240) : m_param.start()]
+        fn_matches = list(re.finditer(r"(?i)\bfunction\s+([A-Za-z_][A-Za-z0-9_-]*)\s*\{[^{}]*$", before_param))
+        enclosing_fn = fn_matches[-1].group(1) if fn_matches else ""
+
+        body = masked[open_p + 1 : close_p]
+        for seg_off, seg in split_top_level_commas(body):
+            if not seg.strip():
+                continue
+            blocks, var_info = parse_param_segment(seg)
+            if not var_info:
+                continue
+            var_pos, pname = var_info
+            abs_off = open_p + 1 + seg_off + var_pos
+            pline = offset_to_line(abs_off)
+
+            # PS7-004: Reserved automatic variables
+            if pname.lower() in ("args", "input"):
+                issues.append(
+                    LintIssue(
+                        filepath,
+                        pline,
+                        "PS7-004",
+                        "ERROR",
+                        f"Reserved automatic variable '${pname}' inside param(...); rename to $CmdArgs or $ArgumentList.",
+                    )
+                )
+            has_mandatory = False
+            has_allow_empty_col = False
+            has_allow_empty_str = False
+            type_blocks: List[str] = []
+
+            for blk in blocks:
+                blk_compact = re.sub(r"\s+", "", blk)
+                if re.match(r"(?i)^Parameter\(", blk_compact):
+                    # Mandatory without Mandatory=$false
+                    if re.search(r"(?i)\bMandatory\b", blk) and not re.search(r"(?i)\bMandatory\s*=\s*\$false\b", blk):
+                        has_mandatory = True
+                elif re.match(r"(?i)^AllowEmptyCollection(?:\(\))?$", blk_compact):
+                    has_allow_empty_col = True
+                elif re.match(r"(?i)^AllowEmptyString(?:\(\))?$", blk_compact):
+                    has_allow_empty_str = True
+                elif not is_attribute_block(blk):
+                    type_blocks.append(blk.strip())
+
+            param_type = type_blocks[-1] if type_blocks else ""
+
+            # PS7-005a: Write-Log $Message missing [AllowEmptyString()]
+            if enclosing_fn.lower() == "write-log" and pname.lower() == "message" and not has_allow_empty_str:
+                issues.append(
+                    LintIssue(
+                        filepath,
+                        pline,
+                        "PS7-005",
+                        "WARN",
+                        "Write-Log parameter '$Message' is missing [AllowEmptyString()]; blank child-output lines can throw validation errors.",
+                    )
+                )
+
+            # PS7-005b: [Parameter(Mandatory)] on collections without [AllowEmptyCollection()]
+            if has_mandatory and not has_allow_empty_col and param_type:
+                raw_line_window = "\n".join(raw_text.splitlines()[max(0, pline - 3) : min(len(raw_text.splitlines()), pline + 1)])
+                if "lint_ps7: require-nonempty" in raw_line_window:
+                    continue
+                if MUTABLE_COLLECTION_RE.match(param_type):
+                    issues.append(
+                        LintIssue(
+                            filepath,
+                            pline,
+                            "PS7-005",
+                            "ERROR",
+                            f"[Parameter(Mandatory)] on mutable collection '[{param_type}]${pname}' rejects empty collections at bind time; add [AllowEmptyCollection()] or remove Mandatory.",
+                        )
+                    )
+                elif TYPED_ARRAY_RE.match(param_type):
+                    sev = "ERROR" if strict_arrays else "WARN"
+                    issues.append(
+                        LintIssue(
+                            filepath,
+                            pline,
+                            "PS7-005",
+                            sev,
+                            f"[Parameter(Mandatory)] on array '[{param_type}]${pname}' lacks [AllowEmptyCollection()]; empty @() arguments will throw ParameterBindingValidationException.",
+                        )
+                    )
+
+    # PS7-007: Functions returning unary comma `return ,...` called inside `@(FuncName ...)`
+    unary_return_fns: Set[str] = set()
+    for m_fn in re.finditer(r"(?i)\bfunction\s+([A-Za-z_][A-Za-z0-9_-]*)\s*\{", masked):
+        fname = m_fn.group(1)
+        brace_open = masked.find("{", m_fn.start())
+        brace_close = find_matching_paren(masked, brace_open, "{", "}")
+        if brace_close == -1:
+            continue
+        fn_body = masked[brace_open + 1 : brace_close]
+        if re.search(r"(?i)\breturn\s*,", fn_body):
+            unary_return_fns.add(fname)
+
+    for fname in sorted(unary_return_fns):
+        esc_fn = re.escape(fname)
+        for m_call in re.finditer(rf"(?i)@\(\s*{esc_fn}\b", masked):
+            cline = offset_to_line(m_call.start())
+            issues.append(
+                LintIssue(
+                    filepath,
+                    cline,
+                    "PS7-007",
+                    "ERROR",
+                    f"Double-wrapped collection call '@({fname} ...)': function '{fname}' already returns a unary-comma wrapped array ('return ,...'), creating a nested 1-element object[] ('System.String[]').",
+                )
+            )
+
+
+def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[LintIssue]) -> None:
+    """Checks PS7-002 braces, PS7-006 BinaryWriter/byte+, PS7-008 Join-Path drives, PS7-009 cmdlet sets, PS7-011 Runspace."""
+    # PS7-002: Balanced (), {}, [] in masked code
+    pairs = {")": "(", "}": "{", "]": "["}
+    opens = set(pairs.values())
+    stack: List[Tuple[str, int]] = []
+    cur_line = 1
+    for ch in masked:
+        if ch == "\n":
+            cur_line += 1
+            continue
+        if ch in opens:
+            stack.append((ch, cur_line))
+        elif ch in pairs:
+            if not stack or stack[-1][0] != pairs[ch]:
+                issues.append(
+                    LintIssue(filepath, cur_line, "PS7-002", "ERROR", f"Unmatched closing delimiter '{ch}'.")
+                )
+                break
+            stack.pop()
+    if stack:
+        top_ch, top_ln = stack[-1]
+        issues.append(
+            LintIssue(filepath, top_ln, "PS7-002", "ERROR", f"Unclosed delimiter '{top_ch}' opened on line {top_ln}.")
+        )
+
+    uses_binary_writer = bool(re.search(r"(?i)BinaryWriter", masked))
+    masked_lines = masked.splitlines()
+    raw_lines = raw_text.splitlines()
+
+    # Check if raw script defines a drive-root array with non-C drives and pipes/loops into Join-Path
+    non_c_drive_lit_re = re.compile(r"""['"][D-Zd-z]:\\['"]""")
+    drive_loop_vars: Set[str] = set()
+    for r_idx, r_ln in enumerate(raw_lines, 1):
+        # Match `foreach ($drv in @('C:\', 'D:\', ...))`
+        m_for = re.search(r"(?i)\bforeach\s*\(\s*\$([A-Za-z_][A-Za-z0-9_]*)\s+in\s+@\(([^)]*)\)", r_ln)
+        if m_for and non_c_drive_lit_re.search(m_for.group(2)):
+            drive_loop_vars.add(m_for.group(1).lower())
+
+    for ln_no, m_ln in enumerate(masked_lines, 1):
+        r_ln = raw_lines[ln_no - 1] if (ln_no - 1) < len(raw_lines) else m_ln
+
+        # PS7-006a: `+ [byte]` array widening trap (`[byte[]] + [byte]0` -> `object[]`)
+        if re.search(r"(?i)\+\s*\[byte\]", m_ln):
+            issues.append(
+                LintIssue(
+                    filepath,
+                    ln_no,
+                    "PS7-006",
+                    "ERROR",
+                    "Array-widening '+ [byte]' widens byte[] to object[] (corrupting BinaryWriter.Write into 1-byte Write(bool)); pre-allocate [byte[]]::new($len + 1) + Array::Copy or use Python struct.pack.",
+                )
+            )
+
+        # PS7-006b: 1-arg BinaryWriter.Write($var) without explicit primitive cast or 3-arg ($buf, 0, $buf.Length)
+        if uses_binary_writer:
+            for m_bw in re.finditer(r"(?i)(\$[A-Za-z_][A-Za-z0-9_]*bw[A-Za-z0-9_]*|\$bw|\$fbw)\.Write\s*\(([^)]*)\)", m_ln):
+                arg_str = m_bw.group(2).strip()
+                if "," not in arg_str and not re.match(
+                    r"(?i)^\[(?:byte|sbyte|int16|uint16|int|int32|uint32|int64|uint64|single|float|double|char|bool)\]",
+                    arg_str,
+                ):
+                    issues.append(
+                        LintIssue(
+                            filepath,
+                            ln_no,
+                            "PS7-006",
+                            "ERROR",
+                            f"Ambiguous 1-argument BinaryWriter '{m_bw.group(1)}.Write({arg_str})': pass 3-arg Write($buf, 0, $buf.Length) for byte[] or an explicit primitive cast (e.g. [uint32]$v).",
+                        )
+                    )
+
+        # PS7-008: Join-Path on unverified non-C drive root
+        if re.search(r"(?i)\bJoin-Path\b", m_ln):
+            if re.search(r"""(?i)\bJoin-Path\s+(?:-Path\s+|-LiteralPath\s+)?['"][D-Zd-z]:\\""", r_ln):
+                issues.append(
+                    LintIssue(
+                        filepath,
+                        ln_no,
+                        "PS7-008",
+                        "ERROR",
+                        "Join-Path on hardcoded non-C: drive letter queries PSDrive and throws DriveNotFoundException when unmounted; check [System.IO.DriveInfo]::GetDrives() and use [System.IO.Path]::Combine.",
+                    )
+                )
+            for dvar in drive_loop_vars:
+                if re.search(rf"(?i)\bJoin-Path\s+\${re.escape(dvar)}\b", m_ln):
+                    issues.append(
+                        LintIssue(
+                            filepath,
+                            ln_no,
+                            "PS7-008",
+                            "ERROR",
+                            f"Join-Path on unverified drive-root loop variable '${dvar}' throws DriveNotFoundException before Test-Path; enumerate [System.IO.DriveInfo]::GetDrives() + [System.IO.Path]::Combine.",
+                        )
+                    )
+
+        # PS7-009a: Split-Path combining -LiteralPath and -Parent
+        if re.search(r"(?i)\bSplit-Path\b", m_ln):
+            if re.search(r"(?i)-LiteralPath\b", m_ln) and re.search(r"(?i)-Parent\b", m_ln):
+                issues.append(
+                    LintIssue(
+                        filepath,
+                        ln_no,
+                        "PS7-009",
+                        "ERROR",
+                        "Split-Path cannot combine -LiteralPath and -Parent in PowerShell 7; use [System.IO.Path]::GetDirectoryName($p).",
+                    )
+                )
+
+        # PS7-009b: Wildcard '*' passed to -LiteralPath literal argument
+        if re.search(r"""(?i)-LiteralPath\s+['"][^'"]*\*[^'"]*['"]""", r_ln):
+            issues.append(
+                LintIssue(
+                    filepath,
+                    ln_no,
+                    "PS7-009",
+                    "ERROR",
+                    "Wildcard '*' passed to -LiteralPath (which treats '*' literally); use -Path/-Filter or Get-ChildItem -LiteralPath $dir.",
+                )
+            )
+
+        # PS7-009c: Register-ScheduledTask combining -Principal directly with -Action or -Trigger
+        if re.search(r"(?i)\bRegister-ScheduledTask\b", m_ln):
+            if re.search(r"(?i)-Principal\b", m_ln) and re.search(r"(?i)-(?:Action|Trigger|Settings)\b", m_ln):
+                issues.append(
+                    LintIssue(
+                        filepath,
+                        ln_no,
+                        "PS7-009",
+                        "ERROR",
+                        "Register-ScheduledTask parameter-set conflict (-Principal with -Action/-Trigger); build $t = New-ScheduledTask ... and pass -InputObject $t.",
+                    )
+                )
+
+        # PS7-011: Fatal background threadpool Runspace crash delegates
+        m_evt = re.search(r"\b(add_OutputDataReceived|add_ErrorDataReceived|DataReceivedEventHandler)\b", m_ln)
+        if m_evt:
+            issues.append(
+                LintIssue(
+                    filepath,
+                    ln_no,
+                    "PS7-011",
+                    "ERROR",
+                    f"Banned .NET Process threadpool event '{m_evt.group(1)}' crashes pwsh with no Runspace; use main-thread StandardOutput.ReadLineAsync() polling.",
+                )
+            )
+
+
+def lint_file(filepath: str, strict_arrays: bool = False) -> List[LintIssue]:
+    issues: List[LintIssue] = []
+    raw_bytes = open(filepath, "rb").read()
+
+    # PS7-001: UTF-8 BOM, pure 7-bit ASCII, and CRLF line endings
+    if raw_bytes.startswith(b"\xef\xbb\xbf"):
+        issues.append(
+            LintIssue(filepath, 1, "PS7-001", "ERROR", "File starts with UTF-8 BOM; .ps1 files must be pure 7-bit ASCII without BOM.")
+        )
+    for idx, b in enumerate(raw_bytes):
+        if b > 127:
+            ln = raw_bytes[:idx].count(b"\n") + 1
+            issues.append(
+                LintIssue(filepath, ln, "PS7-001", "ERROR", f"Non-ASCII byte 0x{b:02X} at offset {idx}; .ps1 files must stay pure 7-bit ASCII.")
+            )
+            break
+
+    cur_line = 1
+    for idx, b in enumerate(raw_bytes):
+        if b == 10:
+            if idx == 0 or raw_bytes[idx - 1] != 13:
+                issues.append(
+                    LintIssue(filepath, cur_line, "PS7-001", "ERROR", "Bare LF newline detected; PowerShell scripts must use Windows CRLF.")
+                )
+                break
+            cur_line += 1
+
+    raw_text = raw_bytes.decode("ascii", errors="replace")
+    tokens, masked = tokenize_ps7(raw_text, filepath, issues)
+    check_expandable_strings(tokens, filepath, issues)
+    check_params_and_functions(masked, raw_text, filepath, issues, strict_arrays=strict_arrays)
+    check_code_hazards(masked, raw_text, filepath, issues)
+    return issues
+
+
+def collect_targets(paths: List[str]) -> Tuple[List[str], List[str]]:
+    files: List[str] = []
+    missing: List[str] = []
+    exts = (".ps1", ".psm1", ".psd1")
+    for p in paths:
+        if not os.path.exists(p):
+            missing.append(p)
+            continue
+        if os.path.isdir(p):
+            for fn in sorted(os.listdir(p)):
+                if fn.lower().endswith(exts):
+                    full = os.path.join(p, fn)
+                    if os.path.isfile(full):
+                        files.append(os.path.abspath(full))
+        else:
+            files.append(os.path.abspath(p))
+    return files, missing
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description="Deterministic pre-flight static analyzer for PowerShell 7 scripts.")
+    ap.add_argument("paths", nargs="+", help="One or more .ps1/.psm1/.psd1 files or directories.")
+    ap.add_argument(
+        "--strict-arrays",
+        action="store_true",
+        help="Treat [Parameter(Mandatory)] typed arrays ([T[]]) missing [AllowEmptyCollection()] as ERROR instead of WARN.",
+    )
+    ap.add_argument("--quiet", action="store_true", help="Suppress [LINT-PASS] stdout banner when clean.")
+    args = ap.parse_args(argv)
+
+    targets, missing = collect_targets(args.paths)
+    if missing:
+        for m in missing:
+            print(f"[LINT-FAIL] Path not found: {m}", file=sys.stderr)
+        return 1
+    if not targets:
+        print("[LINT-FAIL] No PowerShell files matched for analysis.", file=sys.stderr)
+        return 1
+
+    all_errors: List[LintIssue] = []
+    all_warns: List[LintIssue] = []
+    for fp in targets:
+        for iss in lint_file(fp, strict_arrays=args.strict_arrays):
+            if iss.severity == "ERROR":
+                all_errors.append(iss)
+            else:
+                all_warns.append(iss)
+
+    for w in all_warns:
+        fn = os.path.basename(w.path)
+        print(f"[LINT-WARN] [{fn}:{w.line}] ({w.code}) {w.message}", file=sys.stderr)
+
+    if all_errors:
+        for err in all_errors:
+            fn = os.path.basename(err.path)
+            print(f"[LINT-FAIL] [{fn}:{err.line}] ({err.code}) {err.message}", file=sys.stderr)
+        print(
+            f"PowerShell 7 static lint failed with {len(all_errors)} error(s) and {len(all_warns)} warning(s) across {len(targets)} file(s).",
+            file=sys.stderr,
+        )
+        return 1
+
+    if not args.quiet:
+        print(
+            f"[LINT-PASS] Verified {len(targets)} PowerShell 7 script(s): pure 7-bit ASCII, CRLF, balanced delimiters, 0 runtime trap errors ({len(all_warns)} warning(s))."
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
