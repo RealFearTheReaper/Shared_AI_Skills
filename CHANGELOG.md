@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [2.16.2] - 2026-12-22
+
+### Changed
+- **powershell-7-scripting**: Added PS 7.4+ Read-Host -MaskInput plain-string guard, mandatory npx --yes non-interactive flag, Python -s -B (vs -I -B) sibling-import rule, and Windows pre-flight stdio MCP process lock check before uv tool upgrades.
+
 ## [v2.16.1] - 2026-12-21
 
 ### Changed
