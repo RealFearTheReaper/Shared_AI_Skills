@@ -7,7 +7,7 @@
 
 Portable, self-contained `SKILL.md` playbooks for Gemini, Google Antigravity, Claude Code, Cursor, Windsurf, and any compatible AI assistant. Install the full library or pick one skill in a single command—no custom agent framework or private setup required.
 
-## Included Skills (`v2.16.1`)
+## Included Skills (`v2.17.0`)
 
 | Skill | What It Adds |
 | :--- | :--- |
@@ -16,7 +16,7 @@ Portable, self-contained `SKILL.md` playbooks for Gemini, Google Antigravity, Cl
 | `skills/powershell-7-scripting` | Zero-runtime-error PowerShell 7 (`pwsh` 7.6+) defensive scripting invariants, Thin-PowerShell + Python-Core split, zero-dependency `scripts/lint_ps7.py` static analyzer, and a portable `trigger: glob` rule template. |
 | `skills/airun-terminal-logger` | Write-first PowerShell 7 and Bash/Zsh terminal logging (`airun` / `grun`), pre-entry error & `Ctrl+C` capture, two-tier coding-agent verification/deploy quota offloading, and a portable `always_on` rule template. |
 | `skills/github-repo-publishing` | Public-only repo hygiene, Two-Layer Plain-English READMEs, `<= 160`-char zero-backtick About descriptions, SemVer releases, and a 1-tap GitHub Actions skill publisher. |
-| `skills/agent-self-improvement` | Offline reflection audits, `post_compaction_drift` detection, `evolution_ledger.json` drift tracking, Fail-to-Pass promotion gates, falsifiable predictions, and backup-safe skill patching. |
+| `skills/agent-self-improvement` | Offline reflection audits, `post_compaction_drift` detection, `evolution_ledger.json` drift tracking, retrieval-grounded memory checks, VISE trace-aligned workflow diffs, informed-callback confirm-first framing, Fail-to-Pass promotion gates, and backup-safe skill patching. |
 | `skills/notebooks-first-research` | 4-tier grounding-first research workflow across native Notebook tools, IDE Notebook MCP servers, local desktop `NotebookBridge` SQLite FTS5 + File-IPC mirrors, and synced `_Notebook_Mirrors` cloud digests before open web search. |
 | `skills/local-file-drive-collector` | PowerShell 7 snapshot collector with automatic credential redaction and SHA-256 manifests. |
 | `skills/universal-discord-output` | Clean, character-capped Markdown formatting for Discord announcements, release notes, and changelogs. |

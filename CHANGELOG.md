@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.17.0] - 2026-12-23
+
+### Changed
+- `skills/agent-self-improvement`: Added retrieval-grounded memory verification against live repo/snapshot/ledger state (`arXiv:2608.00017`), VISE empirical pass-vs-fail run-log alignment for workflow edits (`arXiv:2611.32480`), and informed-callback confirm-first proposal framing requiring explicit blast radius, touched files, and rollback backup path (`arXiv:2611.29807`).
+
 ## [2.16.2] - 2026-12-22
 
 ### Changed
