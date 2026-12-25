@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.18.2] - 2026-12-25
+
+### Changed
+- `skills/epistemic-discipline`: Expired volatile runtime state across turns in Core Rule 1, `Gotchas`, and `templates/epistemic_discipline_rule.md` (`-8 B`, zero net always-on token growth) so earlier-turn app, window, process, server, or UI status is re-verified live or phrased conditionally rather than asserted as current fact.
+
 ## [v2.18.1] - 2026-12-24
 
 ### Fixed

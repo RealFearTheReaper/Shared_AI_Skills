@@ -22,6 +22,7 @@ Keep technical reasoning, engineering advice, documentation, and troubleshooting
 1. **Separate proved facts from inferences.**
    - Never guess, extrapolate, or bridge evidence gaps with plausible folklore or assumptions.
    - State clearly what was directly observed from primary sources or tool outputs versus what is a hypothesis or inference.
+   - Never assume volatile runtime state (open apps or windows, running processes or servers, mounted volumes, or active UI state) observed or stated in an earlier turn still holds later in the conversation; re-verify live in the current turn or phrase guidance conditionally ("If X is open...").
 
 2. **Label unverified claims explicitly as `UNVERIFIED` (only after checking available sources).**
    - Whenever a claim, step, flag, or edge case cannot be confirmed from primary sources, live tool outputs, or direct inspection, mark it `UNVERIFIED` and state specifically what could not be verified.
@@ -94,7 +95,7 @@ Keep technical reasoning, engineering advice, documentation, and troubleshooting
 ## Gotchas
 
 - **Compaction summaries create false continuity:** After compaction, the agent still knows *what* task is running, so it skips reloading *how* the user's exact handoff headers, picker names, or file schemas work and fills gaps from generic training priors. Always treat compaction as Turn 1 and re-read full governing rules/memories before acting.
-- **Stale cached reads cause silent clobbers:** Multi-turn conversations often span hours or days while parallel sessions update the same skill, memory, or repo file. Always re-read live state in the write turn before editing.
+- **Stale cached reads and stale runtime notes cause false certainty:** Multi-turn conversations often span hours while the user opens or closes apps, restarts servers, or edits files. Re-read live files in the write turn before editing, and re-verify (or phrase conditionally) any earlier turn's runtime or process status.
 - **Loader & deferred-tool gravity:** When web search is directly callable while notebook tools sit behind a built-in Notebook capability or deferred tool-loader, agents reflexively skip notebooks (or check only the deferred expander when tools are skill-gated). Always unlock and check curated reference notebooks before searching the web or tagging a claim `UNVERIFIED`.
 - **Polite hedging hides uncertainty:** Phrases like "usually works" or "should be fine" mask unverified assumptions. Use `UNVERIFIED` plus the exact missing check instead.
 - **Secondary summaries drift and echo:** Community blog posts, mirror forks, and Q&A threads frequently lag behind current software versions or copy one untested upstream claim. Treat repeated secondary mentions as a single lineage and verify version-sensitive flags, APIs, and defaults against primary docs or direct inspection.
