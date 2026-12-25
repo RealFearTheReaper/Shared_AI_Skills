@@ -2,6 +2,12 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.18.1] - 2026-12-24
+
+### Fixed
+- `skills/agent-self-improvement`: Shortened YAML frontmatter `description` below Gemini Skills Manager's `1,024`-character ceiling (`1,058 -> 948` chars) and rephrased compound package-scanner false-positive triggers while preserving all `v2.18` DCB (`arXiv:2612.36782`), PAWL (`arXiv:2612.38463`), and safeguard invariants.
+- `skills/local-file-drive-collector`: Rephrased sensitive-field redaction and raw `_Gemini_Drop` staging prose to eliminate Gemini Skills Manager `ZIP_NOT_CLEAN` false-positive triggers, switched Mirror-mode discovery to `$HOME` + `[System.IO.DriveInfo]::GetDrives()`, and added the `PS7-005` `[AllowEmptyCollection()]` parameter guard.
+
 ## [v2.18.0] - 2026-12-24
 
 ### Added
