@@ -1,5 +1,6 @@
 ---
 name: github-repo-publishing
+license: MIT
 description: Enforces GitHub repository publishing and release best practices, including public-only Two-Layer Plain-English READMEs, brief no-fluff changelogs, LICENSE and .gitignore files, GitHub About descriptions and topics, SemVer tags, GitHub Releases, public skill Cold-Start Stranger portability checks, 1-tap GitHub Actions workflow_dispatch publishing, and safe PowerShell 7 Git/gh CLI commands. Use whenever initializing, updating, renaming, tagging, or publishing any GitHub repository, GitHub Pages site, public Agent Skill, or release, or whenever preparing files to push to GitHub.
 ---
 # GitHub Repo Publishing
@@ -26,6 +27,7 @@ Ensure every GitHub repository setup, update, rename, and release follows clean 
    - **Self-Contained Invariants:** Verify that a brand-new user with zero saved memories and zero custom instructions gets every core workflow, guardrail, and verification gate directly from `SKILL.md` and `references/`.
    - **Portable Companion Templates:** Whenever a skill pairs with a global rule, workflow, or config, ship an anonymized, ready-to-drop template inside `skills/<skill-name>/templates/` and document it in `README`.
    - **Graceful Degradation for Optional Tooling:** Whenever a skill references optional tools (such as a reference notebook, MCP server, or cloud folder), phrase it as *"if available"* and provide a standalone fallback.
+   - **Installer-Readable `license:` Frontmatter (`arXiv:2612.36540`):** Always declare an explicit SPDX `license:` field (such as `license: MIT`) inside every published `SKILL.md` YAML frontmatter matching the repository's root `LICENSE` file, and screen bundled/third-party skills against `AGPL`/`GPL`/`CC-NC`/proprietary conflicts before commercial or MIT combination.
 
 4. **Include the core repository baseline files on initial setup.**
    - `README`: Two-Layer Plain-English structure - open with a plain-English problem/payoff hook (`<= 22` words/sentence average, max 2-word noun stacks, zero scope-narrowing examples), followed by structured technical tables, quick-start commands, and deep specs below. Avoid raw horizontal rules (`---`) that fragment short sections.

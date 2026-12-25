@@ -1,5 +1,6 @@
 ---
 name: universal-discord-output
+license: MIT
 description: Formats Discord messages, forum posts, announcements, FAQs, and downloadable .md/.txt attachments using Discord-supported Markdown, clean embed-free links, exact character-limit tracking, and one-click copy delivery. Use whenever drafting, editing, or reformatting any Discord post, forum thread, changelog, or Discord text attachment.
 ---
 # Universal Discord Output

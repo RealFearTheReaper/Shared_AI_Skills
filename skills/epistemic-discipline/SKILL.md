@@ -1,5 +1,6 @@
 ---
 name: epistemic-discipline
+license: MIT
 description: Enforces strict epistemic discipline, primary-source and source-lineage verification, notebooks-first pre-search and pre-UNVERIFIED gating, fresh-read-before-write anti-clobber gating, post-compaction cold-start reload and clean-room handoffs, warning-applicability and prompt-blind diff verification, explicit UNVERIFIED labeling, direct premise correction, anti-sycophancy engineering pushback, technical terminology coaching, and exact UI click-path/hotkey instructions. Use whenever auditing technical claims, reviewing plans or rules, resuming after context compaction, modifying persistent skills/rules/configs, writing engineering or technical documentation, debugging tools, verifying factual accuracy, or answering high-stakes advisory questions where guessing, stale reads, compaction amnesia, folklore, or soft agreement causes errors.
 ---
 # Epistemic Discipline

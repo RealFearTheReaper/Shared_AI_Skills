@@ -1,5 +1,6 @@
 ---
 name: notebooks-first-research
+license: MIT
 description: Prioritizes the user's curated Gemini Notebooks over generic web searches and enforces a pre-search and pre-UNVERIFIED notebook gate across native Notebook tools, IDE Notebook MCP servers, local Desktop NotebookBridge FTS5/File-IPC mirrors, and synced _Notebook_Mirrors cloud digests before running generic web search or marking any claim UNVERIFIED.
 ---
 # Notebooks-First Research

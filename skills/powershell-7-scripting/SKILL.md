@@ -1,5 +1,6 @@
 ---
 name: powershell-7-scripting
+license: MIT
 description: Enforces zero-runtime-error PowerShell 7 (pwsh 7.6+) scripting, Thin-PowerShell + Python-Core architecture for raw byte/archive/XML work, and mandatory pre-delivery static verification via scripts/lint_ps7.py. Use whenever authoring, reviewing, refactoring, debugging, or staging any PowerShell (.ps1, .psm1, .psd1) script, Windows CLI/Git/gh/gcloud automation wrapper, scheduled task installer, or terminal workflow, especially from Linux/cloud agent sandboxes where pwsh cannot execute natively before delivery.
 ---
 # powershell-7-scripting

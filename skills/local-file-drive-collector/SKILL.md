@@ -1,5 +1,6 @@
 ---
 name: local-file-drive-collector
+license: MIT
 description: Generates a PowerShell 7 (.ps1) collector script that gathers local Windows files, app configs, logs, or workspace folders into Google Drive (_Gemini_Drop) with automatic secret redaction and a manifest so Gemini can read them directly from Drive. Use whenever Gemini needs access to multiple local Windows files (2 or more files, nested directories, app configs, logs, diagnostics, or cross-folder audits) instead of asking the user to manually locate and upload files one by one, or whenever the user asks for a script to gather local files into Drive.
 ---
 # Local File Drive Collector

@@ -1,5 +1,6 @@
 ---
 name: airun-terminal-logger
+license: MIT
 description: Wraps user-executed PowerShell 7 and Bash/Zsh terminal commands in the write-first airun (or grun) logger so exact command inputs, pre-entry parameter-binding errors, live outputs, exit codes, and Ctrl+C interruptions sync automatically to Run_Logs without manual copy-pasting, and offloads multi-minute deploys, packaging, and low-quota test/browser suites out of coding-agent turns into zero-token terminal runs. Use whenever giving the user a terminal command or script to run, offloading heavy test/Playwright/deploy runs to save coding-agent quota, checking command outcomes after the user says done or reports an error, or setting up zero-blind-spot terminal logging.
 ---
 # Write-First Terminal Command Logger & Quota-Safe Verification Offload (airun)

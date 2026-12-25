@@ -2,6 +2,15 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.18.0] - 2026-12-24
+
+### Added
+- `skills/*`: Added installer-readable SPDX `license: MIT` YAML frontmatter across all 9 skills (`arXiv:2612.36540`).
+
+### Changed
+- `skills/agent-self-improvement`: Bumped to `v2.18`; added DCB counterfactual no-lesson control rewrite gate (`arXiv:2612.36782`) to Step 4 and PAWL paired-withholding anytime-valid PrPl-EB retirement gate (`arXiv:2612.38463`) to Step 5.
+- `skills/github-repo-publishing`: Added installer-readable `license:` frontmatter and copyleft/NC screening checklist bullet under Publishing Checklist item 3 (`arXiv:2612.36540`).
+
 ## [v2.17.0] - 2026-12-23
 
 ### Changed

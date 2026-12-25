@@ -1,5 +1,6 @@
 ---
 name: ui-ux-craft
+license: MIT
 description: Enforces high-craft UI/UX design, 3-Layer Dual-Audience novice + power-user UX (5-second self-explanatory primary path, forgiving input normalization, keyboard/batch-action lane), dark-first low-density reading (60-68ch), anti-wall-of-text visual momentum, two-layer plain-English & scope-preserving copy, grayscale printability, responsive web (390x844) vs. desktop-only native & engineering workbench (>=960px) viewports, WCAG 2.2 AA tooltips, OKLCH/APCA color, motion physics, host-page CSS/DOM injection safety, 7 automated verification gates (including pagination ergonomics), and screenshot critique passes. Use whenever building, redesigning, auditing, or polishing any web/desktop UI, userscript or script injecting/modifying visible DOM elements, badges, tooltips, or CSS, HTML archive, PDF, report, dashboard, Canvas app, component, or UI feature spec.
 ---
 # UI/UX Craft & Interaction Engineering
