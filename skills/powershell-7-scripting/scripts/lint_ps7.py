@@ -9,7 +9,8 @@ Provides pre-delivery syntax and runtime-trap verification in environments witho
   - PS7-004: Reserved automatic variable parameter names ($Args, $Input) inside param(...).
   - PS7-005: [Parameter(Mandatory)] on mutable/generic collections (List, HashSet, Queue, ConcurrentQueue,
              Stack, Hashtable, Dictionary, ArrayList) or (--strict-arrays) typed arrays without [AllowEmptyCollection()],
-             plus Write-Log $Message missing [AllowEmptyString()].
+             Mandatory string collections with [AllowEmptyCollection()] missing [AllowEmptyString()] (ERROR when
+             forwarded to a native CLI / ArgumentList, WARN on non-CLI collections), plus Write-Log $Message missing [AllowEmptyString()].
   - PS7-006: Byte-array widening (`+ [byte]...` -> object[]) and 1-arg BinaryWriter.Write($buf) corruption traps.
   - PS7-007: Unary-comma `return ,$expr` inside a helper combined with `@(Helper-Name ...)` caller double-wrapping.
   - PS7-008: `Join-Path` on unverified non-system drive letters ('D:\\', 'G:\\', etc. -> PSDrive DriveNotFoundException).
@@ -42,6 +43,16 @@ MUTABLE_COLLECTION_RE = re.compile(
 )
 
 TYPED_ARRAY_RE = re.compile(r"(?ix)^.+\[\s*\]$|^(?:System\.)?Array$")
+
+STRING_COLLECTION_RE = re.compile(
+    r"(?ix)^(?:"
+    r"(?:System\.)?String\s*\[\s*\]"
+    r"|"
+    r"(?:System\.Collections\.(?:Generic\.|Concurrent\.|ObjectModel\.)?)?"
+    r"(?:List|IList|HashSet|ISet|Queue|ConcurrentQueue|Stack|ConcurrentStack|"
+    r"Collection|ObservableCollection|ReadOnlyCollection|IEnumerable)\s*\[\s*(?:System\.)?String\s*\]"
+    r")$"
+)
 
 
 @dataclass
@@ -475,6 +486,36 @@ def is_attribute_block(block: str) -> bool:
     )
 
 
+def is_cli_arg_forwarded(scope_body: str, pname: str) -> bool:
+    """Returns True when $pname is splatted or forwarded into a native command or Process ArgumentList."""
+    esc = re.escape(pname)
+    # 1. Direct splat (@Arguments, @CmdArgs, @GitArgs, etc.)
+    if re.search(rf"(?i)@{esc}\b", scope_body):
+        return True
+    # 2. Direct call-operator pass (& $exe $ArgsVar) or -ArgumentList $ArgsVar
+    if re.search(rf"(?i)(?:&\s+[^\r\n;]*|-ArgumentList\s+[^\r\n;]*)\${esc}\b", scope_body):
+        return True
+    # 3. ProcessStartInfo .ArgumentList.Add($x) / AddRange($pname)
+    if re.search(rf"(?i)\.ArgumentList\.(?:Add|AddRange)\s*\([^)]*\${esc}\b", scope_body):
+        return True
+    # 4. Indirect copy loop: foreach ($item in $pname) { $buf.Add(...$item...) } -> @buf or .ArgumentList
+    for m_for in re.finditer(
+        rf"(?i)\bforeach\s*\(\s*\$([A-Za-z_][A-Za-z0-9_]*)\s+in\s+\${esc}\b",
+        scope_body,
+    ):
+        iter_var = re.escape(m_for.group(1))
+        if re.search(rf"(?i)\.ArgumentList\.Add\s*\([^)]*\${iter_var}\b", scope_body):
+            return True
+        for m_add in re.finditer(
+            rf"(?i)\$([A-Za-z_][A-Za-z0-9_]*)\.Add\s*\([^)]*\${iter_var}\b",
+            scope_body,
+        ):
+            buf_var = re.escape(m_add.group(1))
+            if re.search(rf"(?i)(?:@{buf_var}\b|-ArgumentList\s+[^\r\n;]*\${buf_var}\b)", scope_body):
+                return True
+    return False
+
+
 def check_params_and_functions(
     masked: str,
     raw_text: str,
@@ -505,10 +546,17 @@ def check_params_and_functions(
         if close_p == -1:
             continue
 
-        # Determine enclosing function name if this param() belongs to `function <Name> { param(...) }`
-        before_param = masked[max(0, m_param.start() - 240) : m_param.start()]
-        fn_matches = list(re.finditer(r"(?i)\bfunction\s+([A-Za-z_][A-Za-z0-9_-]*)\s*\{[^{}]*$", before_param))
+        # Determine enclosing function name and scope body if this param() belongs to `function <Name> { param(...) }`
+        before_base = max(0, m_param.start() - 240)
+        before_param = masked[before_base : m_param.start()]
+        fn_matches = list(re.finditer(r"(?i)\bfunction\s+([A-Za-z_][A-Za-z0-9_-]*)\s*(\{)[^{}]*$", before_param))
         enclosing_fn = fn_matches[-1].group(1) if fn_matches else ""
+        if fn_matches:
+            fn_brace_open = before_base + fn_matches[-1].start(2)
+            fn_brace_close = find_matching_paren(masked, fn_brace_open, "{", "}")
+            scope_body = masked[close_p + 1 : fn_brace_close] if fn_brace_close != -1 else masked[close_p + 1 :]
+        else:
+            scope_body = masked[close_p + 1 :]
 
         body = masked[open_p + 1 : close_p]
         for seg_off, seg in split_top_level_commas(body):
@@ -565,10 +613,17 @@ def check_params_and_functions(
                 )
 
             # PS7-005b: [Parameter(Mandatory)] on collections without [AllowEmptyCollection()]
+            raw_lines_all = raw_text.splitlines()
+            raw_line_window = "\n".join(raw_lines_all[max(0, pline - 3) : min(len(raw_lines_all), pline + 1)])
+            is_str_col = bool(param_type and STRING_COLLECTION_RE.match(param_type))
             if has_mandatory and not has_allow_empty_col and param_type:
-                raw_line_window = "\n".join(raw_text.splitlines()[max(0, pline - 3) : min(len(raw_text.splitlines()), pline + 1)])
                 if "lint_ps7: require-nonempty" in raw_line_window:
                     continue
+                str_hint = (
+                    " Also add [AllowEmptyString()] if elements may be '' (e.g. CLI args)."
+                    if is_str_col
+                    else ""
+                )
                 if MUTABLE_COLLECTION_RE.match(param_type):
                     issues.append(
                         LintIssue(
@@ -576,7 +631,7 @@ def check_params_and_functions(
                             pline,
                             "PS7-005",
                             "ERROR",
-                            f"[Parameter(Mandatory)] on mutable collection '[{param_type}]${pname}' rejects empty collections at bind time; add [AllowEmptyCollection()] or remove Mandatory.",
+                            f"[Parameter(Mandatory)] on mutable collection '[{param_type}]${pname}' rejects empty collections at bind time; add [AllowEmptyCollection()] or remove Mandatory.{str_hint}",
                         )
                     )
                 elif TYPED_ARRAY_RE.match(param_type):
@@ -587,7 +642,34 @@ def check_params_and_functions(
                             pline,
                             "PS7-005",
                             sev,
-                            f"[Parameter(Mandatory)] on array '[{param_type}]${pname}' lacks [AllowEmptyCollection()]; empty @() arguments will throw ParameterBindingValidationException.",
+                            f"[Parameter(Mandatory)] on array '[{param_type}]${pname}' lacks [AllowEmptyCollection()]; empty @() arguments will throw ParameterBindingValidationException.{str_hint}",
+                        )
+                    )
+
+            # PS7-005c: [Parameter(Mandatory)][AllowEmptyCollection()] on string collections missing [AllowEmptyString()]
+            if has_mandatory and has_allow_empty_col and not has_allow_empty_str and is_str_col:
+                if ("lint_ps7: require-nonempty" in raw_line_window) or (
+                    "lint_ps7: require-nonempty-string" in raw_line_window
+                ):
+                    continue
+                if is_cli_arg_forwarded(scope_body, pname):
+                    issues.append(
+                        LintIssue(
+                            filepath,
+                            pline,
+                            "PS7-005",
+                            "ERROR",
+                            f"[Parameter(Mandatory)][AllowEmptyCollection()] on CLI-forwarded string collection '[{param_type}]${pname}' lacks [AllowEmptyString()]; any '' element throws ParameterBindingValidationException.",
+                        )
+                    )
+                else:
+                    issues.append(
+                        LintIssue(
+                            filepath,
+                            pline,
+                            "PS7-005",
+                            "WARN",
+                            f"[Parameter(Mandatory)][AllowEmptyCollection()] on string collection '[{param_type}]${pname}' lacks [AllowEmptyString()]; any '' element throws ParameterBindingValidationException (add [AllowEmptyString()] or '# lint_ps7: require-nonempty-string').",
                         )
                     )
 
@@ -768,7 +850,8 @@ def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[L
 
 def lint_file(filepath: str, strict_arrays: bool = False) -> List[LintIssue]:
     issues: List[LintIssue] = []
-    raw_bytes = open(filepath, "rb").read()
+    with open(filepath, "rb") as fh:
+        raw_bytes = fh.read()
 
     # PS7-001: UTF-8 BOM, pure 7-bit ASCII, and CRLF line endings
     if raw_bytes.startswith(b"\xef\xbb\xbf"):
