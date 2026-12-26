@@ -2,6 +2,14 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.18.3] - 2026-12-25
+
+### Added
+- `skills/powershell-7-scripting`: Added context-aware `PS7-005c` rule in `scripts/lint_ps7.py` catching `[Parameter(Mandatory)][AllowEmptyCollection()]` string collections (`[string[]]`, `List[string]`, `HashSet[string]`, and generic `IEnumerable[string]`) missing `[AllowEmptyString()]` (`ERROR` when splatted or forwarded to a native CLI / `ArgumentList`, `WARN` on non-CLI collections, with `# lint_ps7: require-nonempty-string` opt-out), plus a 10-test stdlib suite in `tests/test_lint_ps7.py`.
+
+### Changed
+- `skills/powershell-7-scripting`: Updated `PS7-005b` hints on string collections to recommend `[AllowEmptyString()]` alongside `[AllowEmptyCollection()]`, documented `PS7-005c` in `SKILL.md` and `templates/powershell_git_and_error_guard.md`, and closed file handles via `with open(...)` in `lint_file`.
+
 ## [v2.18.2] - 2026-12-25
 
 ### Changed
