@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.18.4] - 2026-12-26
+
+### Changed
+- `skills/ui-ux-craft`: Switched `templates/ui_ux_universal_defaults.md` from `trigger: always_on` to `trigger: glob` (matching UI/web/design globs and generalizing `FormIDs` to `IDs`) to preserve always-on prompt token budgets, and aligned `SKILL.md` and `README.md` template descriptions.
+
 ## [v2.18.3] - 2026-12-25
 
 ### Added

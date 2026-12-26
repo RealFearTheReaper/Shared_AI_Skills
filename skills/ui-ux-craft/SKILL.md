@@ -89,7 +89,7 @@ Before shipping or handing off any UI, run BOTH the severity checklist in `refer
 
 ## Companion Global Rule Template (`templates/`)
 
-- `templates/ui_ux_universal_defaults.md`: Portable `always_on` global rule (`~/.gemini/config/rules/` or IDE rules folder) enforcing the six standing defaults (including 3-Layer Dual-Audience Architecture and Platform-Scoped Desktop Exemption), userscript host-page injection safety, and all 7 pre-ship verification gates across every session.
+- `templates/ui_ux_universal_defaults.md`: Portable `trigger: glob` rule (`~/.gemini/config/rules/` or IDE rules folder) enforcing the six standing defaults (including 3-Layer Dual-Audience Architecture and Platform-Scoped Desktop Exemption), userscript host-page injection safety, and all 7 pre-ship verification gates across every session.
 
 ## Gotchas
 
