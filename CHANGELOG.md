@@ -2,6 +2,12 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.18.7] - 2026-12-28
+
+- **powershell-7-scripting**: Added post-`gh repo rename` `--json name` verification guard in `PS7-010` and steady-hold HTTP/CDN polling rules (`$ProgressPreference = 'SilentlyContinue'` plus held status line across `Start-Sleep`) in `PS7-011`.
+- **ui-ux-craft**: Added the Zero Spec-Clutter rule in Step 1 and Gate 6 to block internal prompt headings, spec item numbers, private script versions, raw DB enums, and UI-gate CSS attributes from leaking into reader-facing copy.
+- **notebooks-first-research**: Added Workflow Step 5 requiring newly built technical notebooks to pair local schemas/configs/postmortems with authoritative upstream manuals.
+
 ## [v2.18.6] - 2026-12-27
 
 ### Changed

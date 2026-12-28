@@ -36,6 +36,9 @@ Consult the user's curated reference notebooks before running generic web search
    - If the notebook does not cover a detail, or the user asks about a brand-new release/changelog published since the notebook was last updated, run a targeted live web search to fill the gap.
    - Briefly note when an answer came from live web search rather than the notebook so the user knows whether the notebook is worth refreshing.
 
+5. **Curate both local context and upstream manuals when building new technical notebooks.**
+   - Pair local schemas, configs, and failure postmortems with authoritative upstream specs, official manuals, and troubleshooting guides so the notebook serves as a self-contained expert reference.
+
 ## Gotchas
 
 - **Loader & deferred-tool gravity:** Because web search is often immediately available while notebook tools require loading a built-in Notebook capability, expanding deferred tools, or running `notebook_bridge_core.py`, agents routinely skip notebooks under time/step pressure. Treat the 4-tier notebook check as a mandatory pre-search gate.
