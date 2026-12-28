@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.18.6] - 2026-12-27
+
+### Changed
+- `skills/ui-ux-craft`: Replaced the 2-bucket viewport rule across `SKILL.md`, `templates/ui_ux_universal_defaults.md` (`trigger: glob`, `+0` always-on tokens), and `references/critique-and-audit-checklist.md` with a 3-tier viewport contract (`390x844` responsive shell with `documentElement.scrollWidth <= window.innerWidth`, protected `[data-fidelity-island]` horizontal-scroll wrappers keeping `>= 12px` text and `0` dropped columns on `>= 4`-column tables, diagrams, and `<pre>` blocks, and `>= 960px` Desktop-Only workbenches).
+
 ## [v2.18.5] - 2026-12-27
 
 ### Changed

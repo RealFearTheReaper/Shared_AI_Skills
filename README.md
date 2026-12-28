@@ -7,11 +7,11 @@
 
 Portable, self-contained `SKILL.md` playbooks for Gemini, Google Antigravity, Claude Code, Cursor, Windsurf, and any compatible AI assistant. Install the full library or pick one skill in a single command—no custom agent framework or private setup required.
 
-## Included Skills (`v2.18.5`)
+## Included Skills (`v2.18.6`)
 
 | Skill | What It Adds |
 | :--- | :--- |
-| `skills/ui-ux-craft` | Calm dark-first OKLCH design, 3-Layer Dual-Audience novice + power-user architecture, platform-scoped responsive web vs. desktop-only native and engineering workbench viewport defaults, Two-Layer Plain-English & Scope Preservation copy rules, grayscale-safe printability, WCAG 2.2 AA tooltips, 7 automated verification gates, and a portable `trigger: glob` rule template. |
+| `skills/ui-ux-craft` | Calm dark-first OKLCH design, 3-Layer Dual-Audience novice + power-user architecture, 3-tier platform-scoped viewport defaults (`390x844` responsive shell, `>= 12px` horizontal-scroll fidelity islands, `>= 960px` desktop workbenches), Two-Layer Plain-English & Scope Preservation copy rules, grayscale-safe printability, WCAG 2.2 AA tooltips, 7 automated verification gates, and a portable `trigger: glob` rule template. |
 | `skills/epistemic-discipline` | Primary-source verification, explicit `UNVERIFIED` labeling, direct premise correction, anti-sycophancy engineering pushback, fresh-read-before-write anti-clobber gating, four-layer context compaction defense (`Resume Pointers`, `[CLEAN-ROOM HANDOFF]`, `PreCompact`/`SessionStart` hooks), and a portable `always_on` rule template. |
 | `skills/powershell-7-scripting` | Zero-runtime-error PowerShell 7 (`pwsh` 7.6+) defensive scripting invariants, Thin-PowerShell + Python-Core split, zero-dependency `scripts/lint_ps7.py` static analyzer, and a portable `trigger: glob` rule template. |
 | `skills/airun-terminal-logger` | Write-first PowerShell 7 and Bash/Zsh terminal logging (`airun` / `grun`), pre-entry error & `Ctrl+C` capture, two-tier coding-agent verification/deploy quota offloading, and a portable `always_on` rule template. |
