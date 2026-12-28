@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.18.5] - 2026-12-27
+
+### Changed
+- `skills/agent-self-improvement`: Require at least one out-of-domain compartment check inside `non_target_checks` on global rules or horizontal skills (`arXiv:2612.41450`), and add an out-of-`t=0` repair-placement gate (`arXiv:2612.41406`) routing rare CLI or tool repair recipes to deterministic static checks or on-demand `references/` files before expanding `t=0` workflow memories or top-level skill prose.
+
 ## [v2.18.4] - 2026-12-26
 
 ### Changed
