@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.19.0] - 2026-12-28
+
+### Added
+- `skills/root-cause-debugging`: Added 3-file evidence-first root-cause debugging and failure-cascade containment skill (`SKILL.md`, `references/failure-cascade-taxonomy.md`, and zero-dependency `scripts/inspect_failure_cascade.py` with `3/3` stdlib unit tests) enforcing first-causal-error triage before mutation, 2-strike cascade halt with isolated temp reproduction, fail-to-pass verification, and code-over-prose prevention gates.
+
 ## [v2.18.8] - 2026-12-28
 
 ### Changed
