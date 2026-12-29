@@ -2,6 +2,11 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.18.8] - 2026-12-28
+
+### Changed
+- `skills/ui-ux-craft`: Retired standing `@media print` / grayscale printability from the universal UI defaults (`6 -> 5` standing defaults across `SKILL.md`, `templates/ui_ux_universal_defaults.md`, `references/critique-and-audit-checklist.md`, and `references/attention-and-visual-momentum.md`), making print stylesheets strictly opt-in via prompt or repo `AGENTS.md`/`DESIGN.md` while preserving WCAG 2.2 SC 1.4.1 on-screen non-color status cues.
+
 ## [v2.18.7] - 2026-12-28
 
 - **powershell-7-scripting**: Added post-`gh repo rename` `--json name` verification guard in `PS7-010` and steady-hold HTTP/CDN polling rules (`$ProgressPreference = 'SilentlyContinue'` plus held status line across `Start-Sleep`) in `PS7-011`.

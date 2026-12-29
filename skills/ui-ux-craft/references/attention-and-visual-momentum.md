@@ -19,13 +19,13 @@ Design for how humans actually process screens, not how authors wish they read:
 
 ### B. Dual-Coding & Killing the "Empty Gutter" Void
 - **Never waste the right-hand gutter next to `65ch` prose**: Constraining prose to `60-68ch` inside a full-width desktop card leaves `350-450px` of dead empty space on the right. Fill that space with a **Dual-Coding visual anchor** on desktop (reflowing cleanly above/below on mobile):
-  - Compact, grayscale-safe inline SVG schematic diagram (e.g., chain-of-trust diagram, architecture split, threat boundary).
+  - Compact, high-contrast inline SVG schematic diagram using semantic OKLCH tokens (e.g., chain-of-trust diagram, architecture split, threat boundary).
   - Compact stat/impact rail (3-4 tabular-nums figures, risk-meter bars, or milestone callouts).
 - **1-Screen Visual Cadence Rule**: Aim for a distinct visual or interactive anchor (chart, diagram, KPI strip, interactive filter pill bar, risk-meter table, or timeline spine) at least every **0.8-1.2 desktop viewports** (`~800-1,100px`). Flag any consecutive stretch of uninterrupted prose/identical cards exceeding **`1.5` screens (`1,350px`)** as a P1 Visual Dead Zone.
 
 ### C. Progressive Disclosure: TL;DR-First, Zero Lost Depth
 - **Lead with the 1-line bold takeaway**: Every deep technical section or card should open with a standalone 1-2 line verdict/TL;DR so skimmers get 80% of the value in 2 seconds.
-- **Optional Deep-Dive Disclosure**: Tuck multi-paragraph technical proof behind a clean, high-scent disclosure toggle (`Read full analysis (3 min)` / `Collapse`), while keeping critical warnings, primary CTAs, and core conclusions visible inline (and expanding all disclosures automatically in `@media print`).
+- **Optional Deep-Dive Disclosure**: Tuck multi-paragraph technical proof behind a clean, high-scent disclosure toggle (`Read full analysis (3 min)` / `Collapse`), while keeping critical warnings, primary CTAs, and core conclusions visible inline.
 
 ### D. Zero-Typing First Micro-Interactions
 Flip passive readers into active explorers within 1 click:

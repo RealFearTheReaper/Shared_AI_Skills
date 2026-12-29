@@ -30,16 +30,16 @@ Never rely on DOM-presence checks or toy 3-row fixtures alone. Every UI audit sp
 
 - [ ] **P0 - Form Labels & Inline Format Examples**: Every input has a persistent `<label>` (never placeholder-only) plus visible inline format examples where specific syntax is accepted. Error messages link via `aria-describedby` and explain how to fix the issue.
 - [ ] **P0 - Icon-Only Controls**: Every icon-only button has an accessible name (`aria-label`) AND a custom tooltip (including shortcut if applicable).
-- [ ] **P0 - Contrast & Grayscale Independence**: Body text `>= 4.5:1`; large text, icons, borders, and focus rings `>= 3:1` (cross-check APCA `Lc >= 60/75`) across rest, hover, active, and selected states. Status and speaker/section distinctions never rely on color alone (legible in pure grayscale / black toner).
+- [ ] **P0 - Contrast & Non-Color Status Cues (WCAG 1.4.1)**: Body text `>= 4.5:1`; large text, icons, borders, and focus rings `>= 3:1` (cross-check APCA `Lc >= 60/75`) across rest, hover, active, and selected states. Status and speaker/section distinctions pair color with text labels, weights, borders, or icons.
 - [ ] **P0 - Keyboard & Focus**: Full Tab + Arrow + Escape navigation works; no keyboard traps; `:focus-visible` ring is clearly visible and never obscured by sticky bars (SC 2.4.11).
 - [ ] **P0 - Target Size**: Interactive pointer targets are `>= 24x24px` (or spaced accordingly per SC 2.5.8); touch targets on web/responsive apps are `>= 44x44px` under `@media (pointer: coarse)`.
 - [ ] **P0 - Tooltip Contract (SC 1.4.13)**: Tooltips open on hover AND focus, are hoverable, stay persistent, dismiss on `Escape`, never block pointer events when closed, and never rely solely on HTML `title`.
 
-## 2. Universal Reading, Dark-First, Print & Platform-Scoped Viewport Standards
+## 2. Universal Reading, Dark-First & Platform-Scoped Viewport Standards
 
 - [ ] **P1 - Low Visual Density & Short Eye Travel**: Long-form prose is capped at `60-68ch` (`65ch` default) with `1.65-1.68` line-height, generous paragraph spacing (`13-15pt` / `1.05em`), and clear section/speaker anchors to eliminate wall-of-text fatigue.
 - [ ] **P1 - Dark Mode Default**: Screen-viewed apps, archives, dashboards, and screen-shared PDFs default to calm dark slate OKLCH surfaces with soft off-white body text (no harsh pure-white-on-black halation).
-- [ ] **P1 - Grayscale & Black-Toner Printability**: Printable artifacts provide a clean `@media print` override or Light Print option with white paper, dark ink, and distinct border/weight/label cues that read cleanly on black-and-white printers (auto-expanding progressive disclosures in print).
+- [ ] **Opt-In Only - Print & Grayscale Stylesheet (Skip Unless Requested)**: Only when the prompt or project `AGENTS.md` / `DESIGN.md` explicitly requests printability, verify `@media print` provides white paper, dark ink, unwrapped scroll islands, and auto-expanded `<details>` disclosures.
 - [ ] **P1 - Platform-Scoped 3-Tier Viewport Seamlessness**: Responsive web shells (`60-68ch` prose, headings, nav, filter pills, CTAs) reflow cleanly to `390x844` with `>= 44x44px` coarse-pointer targets and `0` root horizontal overflow; high-density Fidelity Islands (`>= 4`-column tables, architectural SVGs/Mermaid/charts, `<pre>` code/prompts) preserve `560px-880px` intrinsic `min-width`, `>= 12px` text, and `0` dropped columns inside `[data-fidelity-island]` scroll wrappers (`overflow-x: auto`, `overscroll-behavior-x: contain`, edge affordance, 1-tap diagram zoom/pan); Desktop-Only native apps (`MIN_WINDOW_WIDTH >= 960px`) and declared Desktop-Only engineering web workbenches skip `390x844` mobile/touch gates and verify `>= 960px` / `960x900` half-screen snap + `1280x900+` / `1440x900` / `1920x1080` with `>= 24x24px` SC 2.5.8 targets.
 
 ## 3. Dual-Audience Architecture, State Completeness & Resilience
