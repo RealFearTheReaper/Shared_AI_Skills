@@ -2,6 +2,10 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.19.2] - 2026-12-29
+
+- **agent-self-improvement**: Added Gate-Before-Ledger / auto-restore rollback guard in Applying Approved Skill Patches Step 4 so failed pre-release invariant gates never leave premature `status: "applied"` rows in `evolution_ledger.json`.
+
 ## [v2.19.1] - 2026-12-29
 
 ### Added
