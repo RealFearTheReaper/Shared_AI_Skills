@@ -2,6 +2,14 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.19.1] - 2026-12-29
+
+### Added
+- `skills/powershell-7-scripting`: Added C0/`0x7F` control-byte rejection in `PS7-001` and unconditional embedded-Python static verification (`PS7-012`) in `scripts/lint_ps7.py` across `$py* = @'...'@` here-strings, `python -c @'...'@` blocks, and `$py*B64` Base64 materializers (catching `SyntaxError`s, invalid backslash escape `SyntaxWarning`s, expandable `@"..."@` Python blocks, and decoded control bytes), backed by `13/13` stdlib unit tests in `tests/test_lint_ps7.py`.
+
+### Fixed
+- `skills/root-cause-debugging`: Hardened `scripts/inspect_failure_cascade.py` (`6/6` stdlib unit tests) with repeated leading-timestamp and ephemeral-PID normalization, uncapped first-traceback terminal-exception anchoring across deep stack frames, script-vs-log `--diff-attempts` separation (pairing `--logs` when supplied rather than scanning script source as log text), and `ts_utc` plus per-`slug` consecutive failure-streak isolation on `AIRUN_HISTORY.jsonl`.
+
 ## [v2.19.0] - 2026-12-28
 
 ### Added

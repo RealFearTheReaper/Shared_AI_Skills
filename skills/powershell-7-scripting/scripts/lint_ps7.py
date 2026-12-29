@@ -3,7 +3,7 @@
 
 Provides pre-delivery syntax and runtime-trap verification in environments without pwsh
 (such as Linux sandboxes or cloud agent VMs) with parity against PowerShell AST checks:
-  - PS7-001: Pure 7-bit ASCII (zero UTF-8 BOM, zero bytes > 0x7F) and Windows CRLF line endings.
+  - PS7-001: Pure 7-bit ASCII (zero UTF-8 BOM, zero C0 control bytes outside TAB/LF/CR, zero >= 0x7F) and CRLF.
   - PS7-002: Proper here-string framing (@' / @" at EOL, closing '@ / "@ at column 0) and balanced (), {}, [].
   - PS7-003: Disallowed backtick escapes (e.g. Markdown backticks, `0, `u) or unbraced $var: inside "..." / @"..."@.
   - PS7-004: Reserved automatic variable parameter names ($Args, $Input) inside param(...).
@@ -18,14 +18,20 @@ Provides pre-delivery syntax and runtime-trap verification in environments witho
              `Register-ScheduledTask -Principal` alongside `-Action`/`-Trigger`).
   - PS7-011: Fatal background-threadpool Runspace crash delegates (`add_OutputDataReceived`, `add_ErrorDataReceived`,
              `DataReceivedEventHandler`).
+  - PS7-012: Unconditional embedded-Python verification (`$py* = @'...'@`, `python -c @'...'@`, Python shebangs,
+             and `$py*B64` Base64 payloads): rejects expandable `@"..."@` Python blocks, decoded C0/0x7F control bytes,
+             `SyntaxError`s, and invalid backslash escape sequences (`SyntaxWarning` / `DeprecationWarning`).
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import os
 import re
 import sys
+import warnings
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -447,7 +453,7 @@ def split_top_level_commas(param_body: str) -> List[Tuple[int, str]]:
     return parts
 
 
-def parse_param_segment(segment: str) -> Tuple[List[str], Optional[re.Match]]:
+def parse_param_segment(segment: str) -> Tuple[List[str], Optional[Tuple[int, str]]]:
     """Extracts leading top-level [...] attribute/type blocks and the parameter $Name match after them."""
     blocks: List[str] = []
     i = 0
@@ -466,9 +472,8 @@ def parse_param_segment(segment: str) -> Tuple[List[str], Optional[re.Match]]:
     var_m = re.match(r"\$([A-Za-z_][A-Za-z0-9_]*)", segment[i:])
     if not var_m:
         return blocks, None
-    # Re-anchor match to full segment coordinates
     full_m = re.search(r"\$([A-Za-z_][A-Za-z0-9_]*)", segment[i:])
-    return blocks, (i + full_m.start(), full_m.group(1)) if full_m else (blocks, None)
+    return (blocks, (i + full_m.start(), full_m.group(1))) if full_m else (blocks, None)
 
 
 def is_attribute_block(block: str) -> bool:
@@ -489,16 +494,12 @@ def is_attribute_block(block: str) -> bool:
 def is_cli_arg_forwarded(scope_body: str, pname: str) -> bool:
     """Returns True when $pname is splatted or forwarded into a native command or Process ArgumentList."""
     esc = re.escape(pname)
-    # 1. Direct splat (@Arguments, @CmdArgs, @GitArgs, etc.)
     if re.search(rf"(?i)@{esc}\b", scope_body):
         return True
-    # 2. Direct call-operator pass (& $exe $ArgsVar) or -ArgumentList $ArgsVar
     if re.search(rf"(?i)(?:&\s+[^\r\n;]*|-ArgumentList\s+[^\r\n;]*)\${esc}\b", scope_body):
         return True
-    # 3. ProcessStartInfo .ArgumentList.Add($x) / AddRange($pname)
     if re.search(rf"(?i)\.ArgumentList\.(?:Add|AddRange)\s*\([^)]*\${esc}\b", scope_body):
         return True
-    # 4. Indirect copy loop: foreach ($item in $pname) { $buf.Add(...$item...) } -> @buf or .ArgumentList
     for m_for in re.finditer(
         rf"(?i)\bforeach\s*\(\s*\$([A-Za-z_][A-Za-z0-9_]*)\s+in\s+\${esc}\b",
         scope_body,
@@ -539,14 +540,12 @@ def check_params_and_functions(
                 hi = mid - 1
         return hi + 1
 
-    # Inspect all param(...) blocks
     for m_param in re.finditer(r"(?i)\bparam\s*\(", masked):
         open_p = masked.find("(", m_param.start())
         close_p = find_matching_paren(masked, open_p, "(", ")")
         if close_p == -1:
             continue
 
-        # Determine enclosing function name and scope body if this param() belongs to `function <Name> { param(...) }`
         before_base = max(0, m_param.start() - 240)
         before_param = masked[before_base : m_param.start()]
         fn_matches = list(re.finditer(r"(?i)\bfunction\s+([A-Za-z_][A-Za-z0-9_-]*)\s*(\{)[^{}]*$", before_param))
@@ -569,7 +568,6 @@ def check_params_and_functions(
             abs_off = open_p + 1 + seg_off + var_pos
             pline = offset_to_line(abs_off)
 
-            # PS7-004: Reserved automatic variables
             if pname.lower() in ("args", "input"):
                 issues.append(
                     LintIssue(
@@ -588,7 +586,6 @@ def check_params_and_functions(
             for blk in blocks:
                 blk_compact = re.sub(r"\s+", "", blk)
                 if re.match(r"(?i)^Parameter\(", blk_compact):
-                    # Mandatory without Mandatory=$false
                     if re.search(r"(?i)\bMandatory\b", blk) and not re.search(r"(?i)\bMandatory\s*=\s*\$false\b", blk):
                         has_mandatory = True
                 elif re.match(r"(?i)^AllowEmptyCollection(?:\(\))?$", blk_compact):
@@ -600,7 +597,6 @@ def check_params_and_functions(
 
             param_type = type_blocks[-1] if type_blocks else ""
 
-            # PS7-005a: Write-Log $Message missing [AllowEmptyString()]
             if enclosing_fn.lower() == "write-log" and pname.lower() == "message" and not has_allow_empty_str:
                 issues.append(
                     LintIssue(
@@ -612,7 +608,6 @@ def check_params_and_functions(
                     )
                 )
 
-            # PS7-005b: [Parameter(Mandatory)] on collections without [AllowEmptyCollection()]
             raw_lines_all = raw_text.splitlines()
             raw_line_window = "\n".join(raw_lines_all[max(0, pline - 3) : min(len(raw_lines_all), pline + 1)])
             is_str_col = bool(param_type and STRING_COLLECTION_RE.match(param_type))
@@ -646,7 +641,6 @@ def check_params_and_functions(
                         )
                     )
 
-            # PS7-005c: [Parameter(Mandatory)][AllowEmptyCollection()] on string collections missing [AllowEmptyString()]
             if has_mandatory and has_allow_empty_col and not has_allow_empty_str and is_str_col:
                 if ("lint_ps7: require-nonempty" in raw_line_window) or (
                     "lint_ps7: require-nonempty-string" in raw_line_window
@@ -673,7 +667,6 @@ def check_params_and_functions(
                         )
                     )
 
-    # PS7-007: Functions returning unary comma `return ,...` called inside `@(FuncName ...)`
     unary_return_fns: Set[str] = set()
     for m_fn in re.finditer(r"(?i)\bfunction\s+([A-Za-z_][A-Za-z0-9_-]*)\s*\{", masked):
         fname = m_fn.group(1)
@@ -702,7 +695,6 @@ def check_params_and_functions(
 
 def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[LintIssue]) -> None:
     """Checks PS7-002 braces, PS7-006 BinaryWriter/byte+, PS7-008 Join-Path drives, PS7-009 cmdlet sets, PS7-011 Runspace."""
-    # PS7-002: Balanced (), {}, [] in masked code
     pairs = {")": "(", "}": "{", "]": "["}
     opens = set(pairs.values())
     stack: List[Tuple[str, int]] = []
@@ -730,11 +722,9 @@ def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[L
     masked_lines = masked.splitlines()
     raw_lines = raw_text.splitlines()
 
-    # Check if raw script defines a drive-root array with non-C drives and pipes/loops into Join-Path
     non_c_drive_lit_re = re.compile(r"""['"][D-Zd-z]:\\['"]""")
     drive_loop_vars: Set[str] = set()
     for r_idx, r_ln in enumerate(raw_lines, 1):
-        # Match `foreach ($drv in @('C:\', 'D:\', ...))`
         m_for = re.search(r"(?i)\bforeach\s*\(\s*\$([A-Za-z_][A-Za-z0-9_]*)\s+in\s+@\(([^)]*)\)", r_ln)
         if m_for and non_c_drive_lit_re.search(m_for.group(2)):
             drive_loop_vars.add(m_for.group(1).lower())
@@ -742,7 +732,6 @@ def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[L
     for ln_no, m_ln in enumerate(masked_lines, 1):
         r_ln = raw_lines[ln_no - 1] if (ln_no - 1) < len(raw_lines) else m_ln
 
-        # PS7-006a: `+ [byte]` array widening trap (`[byte[]] + [byte]0` -> `object[]`)
         if re.search(r"(?i)\+\s*\[byte\]", m_ln):
             issues.append(
                 LintIssue(
@@ -754,7 +743,6 @@ def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[L
                 )
             )
 
-        # PS7-006b: 1-arg BinaryWriter.Write($var) without explicit primitive cast or 3-arg ($buf, 0, $buf.Length)
         if uses_binary_writer:
             for m_bw in re.finditer(r"(?i)(\$[A-Za-z_][A-Za-z0-9_]*bw[A-Za-z0-9_]*|\$bw|\$fbw)\.Write\s*\(([^)]*)\)", m_ln):
                 arg_str = m_bw.group(2).strip()
@@ -772,7 +760,6 @@ def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[L
                         )
                     )
 
-        # PS7-008: Join-Path on unverified non-C drive root
         if re.search(r"(?i)\bJoin-Path\b", m_ln):
             if re.search(r"""(?i)\bJoin-Path\s+(?:-Path\s+|-LiteralPath\s+)?['"][D-Zd-z]:\\""", r_ln):
                 issues.append(
@@ -796,7 +783,6 @@ def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[L
                         )
                     )
 
-        # PS7-009a: Split-Path combining -LiteralPath and -Parent
         if re.search(r"(?i)\bSplit-Path\b", m_ln):
             if re.search(r"(?i)-LiteralPath\b", m_ln) and re.search(r"(?i)-Parent\b", m_ln):
                 issues.append(
@@ -809,7 +795,6 @@ def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[L
                     )
                 )
 
-        # PS7-009b: Wildcard '*' passed to -LiteralPath literal argument
         if re.search(r"""(?i)-LiteralPath\s+['"][^'"]*\*[^'"]*['"]""", r_ln):
             issues.append(
                 LintIssue(
@@ -821,7 +806,6 @@ def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[L
                 )
             )
 
-        # PS7-009c: Register-ScheduledTask combining -Principal directly with -Action or -Trigger
         if re.search(r"(?i)\bRegister-ScheduledTask\b", m_ln):
             if re.search(r"(?i)-Principal\b", m_ln) and re.search(r"(?i)-(?:Action|Trigger|Settings)\b", m_ln):
                 issues.append(
@@ -834,7 +818,6 @@ def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[L
                     )
                 )
 
-        # PS7-011: Fatal background threadpool Runspace crash delegates
         m_evt = re.search(r"\b(add_OutputDataReceived|add_ErrorDataReceived|DataReceivedEventHandler)\b", m_ln)
         if m_evt:
             issues.append(
@@ -848,12 +831,143 @@ def check_code_hazards(masked: str, raw_text: str, filepath: str, issues: List[L
             )
 
 
+PY_HERE_VAR_RE = re.compile(
+    r"(?i)\$(?:py(?:thon)?(?:$|_[A-Za-z0-9_]+|(?:Code|Script|Source|Helper|Body|Src|Main|Patch|"
+    r"Materializer|Verifier|Probe|Runner|Check|Test)[A-Za-z0-9_]*)|embeddedPy[A-Za-z0-9_]*)\s*=\s*$"
+)
+PY_DASH_C_PREFIX_RE = re.compile(
+    r"(?i)(?:python3?(?:[.]exe)?|\$(?:py(?:thon)?[A-Za-z0-9_]*))\b[^\r\n]*\s-c\s+$"
+)
+PY_B64_VAR_RE = re.compile(
+    r"(?i)\$(py(?:thon)?[A-Za-z0-9_]*B64|b64Py(?:thon)?[A-Za-z0-9_]*)\s*=\s*$"
+)
+PY_SHEBANG_RE = re.compile(r"^#!\s*/usr/bin/(?:env\s+)?python3?\b")
+
+
+def _compile_embedded_python(py_src: str, label: str) -> Optional[Tuple[int, str]]:
+    """Compiles embedded Python and promotes invalid-escape warnings (3.11..3.14+) to errors."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", SyntaxWarning)
+        warnings.simplefilter("always", DeprecationWarning)
+        try:
+            compile(py_src, label, "exec")
+        except SyntaxError as exc:
+            return (exc.lineno or 1, f"{exc.__class__.__name__}: {exc.msg}")
+    for w in caught:
+        if issubclass(w.category, (SyntaxWarning, DeprecationWarning)) and (
+            "invalid escape sequence" in str(w.message)
+        ):
+            return (w.lineno or 1, f"SyntaxWarning: {w.message}")
+    return None
+
+
+def check_embedded_python(
+    tokens: List[Token],
+    raw_text: str,
+    filepath: str,
+    issues: List[LintIssue],
+) -> None:
+    """PS7-012: Unconditionally AST-checks embedded Python here-strings and $py*B64 payloads."""
+    raw_lines = raw_text.splitlines()
+    for tok in tokens:
+        if tok.kind not in ("HERE_SQ", "HERE_DQ", "SQ_STR", "DQ_STR"):
+            continue
+        line_idx = tok.line - 1
+        prefix = raw_lines[line_idx][: tok.col] if 0 <= line_idx < len(raw_lines) else ""
+        opt_window = "\n".join(raw_lines[max(0, line_idx - 1) : min(len(raw_lines), line_idx + 1)])
+        if "lint_ps7: ignore-embedded-python" in opt_window:
+            continue
+
+        m_b64 = PY_B64_VAR_RE.search(prefix)
+        if m_b64:
+            var_name = m_b64[1]
+            inner = tok.text[2:-2] if tok.kind in ("HERE_SQ", "HERE_DQ") else tok.text[1:-1]
+            if tok.kind == "SQ_STR":
+                inner = inner.replace("''", "'")
+            compact = re.sub(r"\s+", "", inner)
+            try:
+                decoded_bytes = base64.b64decode(compact, validate=True)
+                py_src = decoded_bytes.decode("utf-8")
+            except (binascii.Error, ValueError, UnicodeDecodeError) as exc:
+                issues.append(
+                    LintIssue(
+                        filepath,
+                        tok.line,
+                        "PS7-012",
+                        "ERROR",
+                        f"Embedded Python Base64 variable '${var_name}' failed UTF-8 Base64 decode: {exc}",
+                    )
+                )
+                continue
+            for b_idx, b_val in enumerate(decoded_bytes):
+                if (b_val < 0x20 and b_val not in (0x09, 0x0A, 0x0D)) or b_val == 0x7F:
+                    py_ln = decoded_bytes[:b_idx].count(b"\n") + 1
+                    issues.append(
+                        LintIssue(
+                            filepath,
+                            tok.line,
+                            "PS7-012",
+                            "ERROR",
+                            f"Decoded '${var_name}' contains disallowed control byte 0x{b_val:02X} at Python line {py_ln}.",
+                        )
+                    )
+                    break
+            comp_err = _compile_embedded_python(py_src, f"<${var_name}>")
+            if comp_err is not None:
+                py_ln, err_msg = comp_err
+                issues.append(
+                    LintIssue(
+                        filepath,
+                        tok.line,
+                        "PS7-012",
+                        "ERROR",
+                        f"Embedded Python in '${var_name}' failed static compile at Python line {py_ln} ({err_msg}).",
+                    )
+                )
+            continue
+
+        if tok.kind not in ("HERE_SQ", "HERE_DQ"):
+            continue
+        body = re.sub(r"(?:\r?\n)?['\"]@$", "", re.sub(r"^@['\"]\r?\n", "", tok.text))
+        first_nonempty = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
+        is_py_here = bool(
+            PY_HERE_VAR_RE.search(prefix)
+            or PY_DASH_C_PREFIX_RE.search(prefix)
+            or (tok.kind == "HERE_SQ" and PY_SHEBANG_RE.match(first_nonempty))
+        )
+        if not is_py_here:
+            continue
+        if tok.kind == "HERE_DQ":
+            issues.append(
+                LintIssue(
+                    filepath,
+                    tok.line,
+                    "PS7-012",
+                    "ERROR",
+                    "Expandable @\"...\"@ here-string used for embedded Python expands PowerShell '$var' and backticks; use @'...'@ or $pyCodeB64.",
+                )
+            )
+            continue
+        comp_err = _compile_embedded_python(body, "<embedded_python_herestring>")
+        if comp_err is not None:
+            py_ln, err_msg = comp_err
+            issues.append(
+                LintIssue(
+                    filepath,
+                    tok.line + py_ln,
+                    "PS7-012",
+                    "ERROR",
+                    f"Embedded Python here-string failed static compile at Python line {py_ln} ({err_msg}).",
+                )
+            )
+
+
 def lint_file(filepath: str, strict_arrays: bool = False) -> List[LintIssue]:
     issues: List[LintIssue] = []
     with open(filepath, "rb") as fh:
         raw_bytes = fh.read()
 
-    # PS7-001: UTF-8 BOM, pure 7-bit ASCII, and CRLF line endings
+    # PS7-001: UTF-8 BOM, pure printable 7-bit ASCII (zero C0 control bytes outside TAB/LF/CR, zero >= 0x7F), and CRLF
     if raw_bytes.startswith(b"\xef\xbb\xbf"):
         issues.append(
             LintIssue(filepath, 1, "PS7-001", "ERROR", "File starts with UTF-8 BOM; .ps1 files must be pure 7-bit ASCII without BOM.")
@@ -863,6 +977,18 @@ def lint_file(filepath: str, strict_arrays: bool = False) -> List[LintIssue]:
             ln = raw_bytes[:idx].count(b"\n") + 1
             issues.append(
                 LintIssue(filepath, ln, "PS7-001", "ERROR", f"Non-ASCII byte 0x{b:02X} at offset {idx}; .ps1 files must stay pure 7-bit ASCII.")
+            )
+            break
+        if (b < 0x20 and b not in (0x09, 0x0A, 0x0D)) or b == 0x7F:
+            ln = raw_bytes[:idx].count(b"\n") + 1
+            issues.append(
+                LintIssue(
+                    filepath,
+                    ln,
+                    "PS7-001",
+                    "ERROR",
+                    f"Disallowed ASCII control byte 0x{b:02X} at offset {idx}; only TAB (0x09), LF (0x0A), and CR (0x0D) are permitted.",
+                )
             )
             break
 
@@ -879,6 +1005,7 @@ def lint_file(filepath: str, strict_arrays: bool = False) -> List[LintIssue]:
     raw_text = raw_bytes.decode("ascii", errors="replace")
     tokens, masked = tokenize_ps7(raw_text, filepath, issues)
     check_expandable_strings(tokens, filepath, issues)
+    check_embedded_python(tokens, raw_text, filepath, issues)
     check_params_and_functions(masked, raw_text, filepath, issues, strict_arrays=strict_arrays)
     check_code_hazards(masked, raw_text, filepath, issues)
     return issues

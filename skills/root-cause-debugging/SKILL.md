@@ -23,7 +23,7 @@ Diagnose software, automation, and agent workflow failures from primary evidence
 
      ```bash
      python3 scripts/inspect_failure_cascade.py --logs attempt_v1.log attempt_v2.log --json
-     python3 scripts/inspect_failure_cascade.py --jsonl run_history.jsonl --diff-attempts patch_v1.py patch_v2.py --max-events 20
+     python3 scripts/inspect_failure_cascade.py --jsonl run_history.jsonl --logs attempt_v1.log attempt_v2.log --diff-attempts patch_v1.py patch_v2.py --max-events 20
      ```
 
    - **Two-Strike Halt:** After `2` consecutive failed mutations or retries on the same target (`v1 -> v2`), halt all live writes immediately. Diff the attempts (`--diff-attempts`) and build an isolated local or temporary-directory reproduction fixture matching real target state before authoring `v3`.
@@ -55,7 +55,7 @@ Diagnose software, automation, and agent workflow failures from primary evidence
 
 ## Bundled Resources
 
-- `scripts/inspect_failure_cascade.py`: Zero-dependency Python 3 CLI for extracting first causal errors from log suites (`--logs`), identifying back-to-back failure streaks in run ledgers (`--jsonl`), diffing `v1..vN` attempt artifacts (`--diff-attempts`), and running built-in verification (`--self-test`).
+- `scripts/inspect_failure_cascade.py`: Zero-dependency Python 3 CLI for extracting first causal errors and uncapped first-traceback terminal exceptions from log suites (`--logs`), identifying per-slug back-to-back failure streaks in run ledgers (`--jsonl`), diffing `v1..vN` attempt scripts or paired logs (`--diff-attempts`), and running built-in verification (`--self-test`).
 - `references/failure-cascade-taxonomy.md`: Six-axis failure-cascade rubric (`C1`..`C6`), chronological `v1 -> vN` postmortem table template, cross-language diagnostic probes, and prevention-tier decision matrix.
 
 ## Gotchas

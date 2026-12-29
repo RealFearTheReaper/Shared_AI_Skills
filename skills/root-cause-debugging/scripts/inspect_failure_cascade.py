@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Deterministic failure-cascade, first-causal-error, and v1..vN attempt-diff inspector.
 
-Extracts chronologically first causal errors from log files (--logs), detects back-to-back
-failure streaks in JSONL run histories (--jsonl), and computes pairwise line-delta and
-fault-shift summaries across sequential attempt artifacts (--diff-attempts).
+Extracts chronologically first causal errors (and uncapped first-traceback terminal exceptions)
+from log files (--logs), detects per-slug back-to-back failure streaks in JSONL run histories
+(--jsonl), and computes pairwise line-delta and fault-shift summaries across sequential attempt
+artifacts (--diff-attempts, optionally paired with --logs).
 """
 
 from __future__ import annotations
@@ -63,9 +64,37 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest().upper()
 
 
-RE_LEADING_TS_PREFIX = re.compile(
-    r"^(?:\[\d{2}:\d{2}:\d{2}(?:\.\d+)?\]|\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\s*"
+SCRIPT_ARTIFACT_EXTS: frozenset[str] = frozenset(
+    "." + ext
+    for ext in (
+        "ps1", "psm1", "psd1", "py", "pyw", "sh", "bash", "zsh",
+        "js", "mjs", "cjs", "ts", "tsx", "jsx", "rs", "go",
+        "c", "cc", "cpp", "h", "hpp", "cs", "java", "sql",
+    )
 )
+RE_LEADING_TS_PREFIX = re.compile(
+    r"^(?:(?:\[\d{2}:\d{2}:\d{2}(?:\.\d+)?\]|"
+    r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?) ?)+"
+)
+RE_EPHEMERAL_PID = re.compile(r"(?i)(?<=\bpid)\d+|(?<=_pid)\d+|(?<=\bPID=)\d+")
+RE_CHAINED_TB_HEADER = re.compile(
+    r"^(?:During handling of the above exception, another exception occurred:|"
+    r"The above exception was the direct cause of the following exception:)"
+)
+
+
+def strip_leading_timestamps(line: str) -> str:
+    return RE_LEADING_TS_PREFIX.sub("", line.rstrip("\r\n")).strip()
+
+
+def normalize_error_signature(kind: str, excerpt: str) -> tuple[str, str]:
+    cleaned = strip_leading_timestamps(excerpt)
+    cleaned = RE_EPHEMERAL_PID.sub("<PID>", cleaned)
+    return (kind, cleaned)
+
+
+def _is_script_artifact(path: Path) -> bool:
+    return path.suffix.lower() in SCRIPT_ARTIFACT_EXTS
 
 
 def classify_error_line(line: str) -> str | None:
@@ -74,7 +103,7 @@ def classify_error_line(line: str) -> str | None:
         return None
     if RE_BENIGN_ZERO_COUNT.search(stripped) and "[FAIL]" not in stripped and "[ERROR]" not in stripped:
         return None
-    body = RE_LEADING_TS_PREFIX.sub("", stripped)
+    body = strip_leading_timestamps(stripped)
     for kind, pat in RE_ERROR_PATTERNS:
         if pat.search(stripped) or pat.search(body):
             return kind
@@ -91,11 +120,14 @@ def inspect_log_file(path: Path, max_events: int = 20) -> dict[str, Any]:
     detected_exit_code: int | None = None
     first_ts: str | None = None
     last_ts: str | None = None
+    first_causal: dict[str, Any] | None = None
+    in_first_tb = False
+    first_tb_terminal: dict[str, Any] | None = None
 
     for idx, raw_line in enumerate(lines, start=1):
         m_ts = RE_TIMESTAMP.search(raw_line)
         if m_ts:
-            ts_val = m_ts.group(1)
+            ts_val = m_ts[1]
             if first_ts is None:
                 first_ts = ts_val
             last_ts = ts_val
@@ -103,23 +135,41 @@ def inspect_log_file(path: Path, max_events: int = 20) -> dict[str, Any]:
         m_exit = RE_EXIT_CODE.search(raw_line)
         if m_exit:
             try:
-                detected_exit_code = int(m_exit.group(1))
+                detected_exit_code = int(m_exit[1])
             except ValueError:
                 pass
 
+        body_unstripped = RE_LEADING_TS_PREFIX.sub("", raw_line.rstrip("\r\n"))
+        body_clean = body_unstripped.strip()
+        if in_first_tb and RE_CHAINED_TB_HEADER.match(body_clean):
+            in_first_tb = False
+
         kind = classify_error_line(raw_line)
         if kind is not None:
+            if in_first_tb and body_unstripped.startswith((" ", "\t")):
+                continue
             total_error_lines += 1
+            ev: dict[str, Any] = {
+                "line": idx,
+                "kind": kind,
+                "excerpt": body_clean[:240],
+                "raw_excerpt": raw_line.strip()[:240],
+            }
+            if first_causal is None:
+                first_causal = dict(ev)
+                if kind == "python_traceback":
+                    in_first_tb = True
+            elif in_first_tb:
+                if kind == "python_exception":
+                    first_tb_terminal = dict(ev)
+                    in_first_tb = False
+                elif kind != "python_traceback":
+                    in_first_tb = False
             if len(events) < max_events:
-                events.append(
-                    {
-                        "line": idx,
-                        "kind": kind,
-                        "excerpt": raw_line.strip()[:240],
-                    }
-                )
+                events.append(ev)
 
-    first_causal = events[0] if events else None
+    if first_causal is not None and first_tb_terminal is not None:
+        first_causal["terminal_exception"] = first_tb_terminal
     status = "FAIL" if (first_causal is not None or (detected_exit_code not in (None, 0))) else "PASS"
     return {
         "file": str(path),
@@ -137,7 +187,19 @@ def inspect_log_file(path: Path, max_events: int = 20) -> dict[str, Any]:
     }
 
 
-def diff_attempt_files(paths: list[Path]) -> list[dict[str, Any]]:
+def causal_error_signature(diag: dict[str, Any]) -> tuple[str, str] | None:
+    fc = diag.get("first_causal_error")
+    if not fc:
+        return None
+    anchor = fc.get("terminal_exception") or fc
+    return normalize_error_signature(str(anchor["kind"]), str(anchor["excerpt"]))
+
+
+def diff_attempt_files(
+    paths: list[Path],
+    paired_logs: list[Path] | None = None,
+) -> list[dict[str, Any]]:
+    use_paired_logs = paired_logs is not None and len(paired_logs) == len(paths)
     diffs: list[dict[str, Any]] = []
     for idx in range(1, len(paths)):
         prev_p = paths[idx - 1]
@@ -162,15 +224,20 @@ def diff_attempt_files(paths: list[Path]) -> list[dict[str, Any]]:
             elif dl.startswith("-") and not dl.startswith("---"):
                 removed += 1
 
-        prev_diag = inspect_log_file(prev_p, max_events=5)
-        curr_diag = inspect_log_file(curr_p, max_events=5)
-        prev_err = prev_diag["first_causal_error"]
-        curr_err = curr_diag["first_causal_error"]
-
-        fix_induced_shift = False
-        if prev_err and curr_err:
-            if (prev_err["kind"], prev_err["excerpt"]) != (curr_err["kind"], curr_err["excerpt"]):
-                fix_induced_shift = True
+        fix_induced_shift: bool | None = False
+        if use_paired_logs and paired_logs is not None:
+            shift_source = "paired_logs"
+            prev_sig = causal_error_signature(inspect_log_file(paired_logs[idx - 1]))
+            curr_sig = causal_error_signature(inspect_log_file(paired_logs[idx]))
+            fix_induced_shift = bool(prev_sig and curr_sig and prev_sig != curr_sig)
+        elif _is_script_artifact(prev_p) or _is_script_artifact(curr_p):
+            shift_source = "script_only_no_paired_logs"
+            fix_induced_shift = None
+        else:
+            shift_source = "log_attempts"
+            prev_sig = causal_error_signature(inspect_log_file(prev_p))
+            curr_sig = causal_error_signature(inspect_log_file(curr_p))
+            fix_induced_shift = bool(prev_sig and curr_sig and prev_sig != curr_sig)
 
         diffs.append(
             {
@@ -183,6 +250,7 @@ def diff_attempt_files(paths: list[Path]) -> list[dict[str, Any]]:
                 "lines_removed": removed,
                 "hunk_count": len(hunk_headers),
                 "hunks": hunk_headers[:10],
+                "shift_source": shift_source,
                 "fix_induced_shift": fix_induced_shift,
             }
         )
@@ -207,6 +275,15 @@ def inspect_jsonl_history(path: Path, max_events: int = 20) -> dict[str, Any]:
 
         run_id = str(obj.get("run_id") or obj.get("id") or f"line_{line_no}")
         event_type = str(obj.get("event") or obj.get("kind") or "").lower()
+        ts_val = str(
+            obj.get("ts_utc")
+            or obj.get("timestamp_utc")
+            or obj.get("started_utc")
+            or obj.get("ended_utc")
+            or obj.get("ts")
+            or obj.get("ts_local")
+            or ""
+        )
         if run_id not in runs_by_id:
             rec: dict[str, Any] = {
                 "run_id": run_id,
@@ -215,14 +292,10 @@ def inspect_jsonl_history(path: Path, max_events: int = 20) -> dict[str, Any]:
                 "command": str(obj.get("command") or obj.get("cmd") or "")[:200],
                 "status": str(obj.get("status") or "UNKNOWN").upper(),
                 "exit_code": obj.get("exit_code"),
-                "timestamp": str(
-                    obj.get("timestamp_utc")
-                    or obj.get("started_utc")
-                    or obj.get("ended_utc")
-                    or obj.get("ts")
-                    or ""
-                ),
+                "timestamp": ts_val,
             }
+            if obj.get("duration_ms") is not None:
+                rec["duration_ms"] = obj["duration_ms"]
             runs_by_id[run_id] = rec
             ordered_runs.append(rec)
         else:
@@ -231,29 +304,42 @@ def inspect_jsonl_history(path: Path, max_events: int = 20) -> dict[str, Any]:
                 rec["status"] = str(obj["status"]).upper()
             if "exit_code" in obj and obj["exit_code"] is not None:
                 rec["exit_code"] = obj["exit_code"]
-            if event_type == "exit" and (obj.get("timestamp_utc") or obj.get("ended_utc")):
-                rec["ended_utc"] = str(obj.get("timestamp_utc") or obj.get("ended_utc"))
+            if obj.get("duration_ms") is not None:
+                rec["duration_ms"] = obj["duration_ms"]
+            if not rec["timestamp"] and ts_val:
+                rec["timestamp"] = ts_val
+            if event_type == "exit" and ts_val:
+                rec["ended_utc"] = ts_val
 
     failed_runs: list[dict[str, Any]] = []
-    max_streak = 0
-    cur_streak = 0
+    global_max_streak = 0
+    global_cur_streak = 0
+    cur_by_slug: dict[str, int] = {}
+    max_by_slug: dict[str, int] = {}
     for r in ordered_runs:
+        slug_key = r["slug"] or "__unscoped__"
         is_fail = r["status"] in {"FAIL", "FAILED", "ERROR", "INTERRUPTED"} or (
             isinstance(r.get("exit_code"), int) and r["exit_code"] != 0
         )
         if is_fail:
-            cur_streak += 1
-            max_streak = max(max_streak, cur_streak)
+            global_cur_streak += 1
+            global_max_streak = max(global_max_streak, global_cur_streak)
+            cur_by_slug[slug_key] = cur_by_slug.get(slug_key, 0) + 1
+            max_by_slug[slug_key] = max(max_by_slug.get(slug_key, 0), cur_by_slug[slug_key])
             failed_runs.append(r)
         else:
-            cur_streak = 0
+            global_cur_streak = 0
+            cur_by_slug[slug_key] = 0
 
+    max_slug_streak = max(max_by_slug.values(), default=0)
     return {
         "file": str(path),
         "total_runs": len(ordered_runs),
         "failed_run_count": len(failed_runs),
-        "max_consecutive_failure_streak": max_streak,
-        "cascade_detected": max_streak >= 2,
+        "max_consecutive_failure_streak": max_slug_streak,
+        "global_max_consecutive_failure_streak": global_max_streak,
+        "streaks_by_slug": max_by_slug,
+        "cascade_detected": max_slug_streak >= 2,
         "failed_runs": failed_runs[-max_events:],
     }
 
@@ -262,8 +348,13 @@ def format_human_report(report: dict[str, Any]) -> str:
     out: list[str] = []
     for lg in report.get("logs", []):
         fc = lg["first_causal_error"]
+        term = fc.get("terminal_exception") if fc else None
         fc_str = (
-            f"First@L{fc['line']} ({fc['kind']}): {fc['excerpt']}"
+            (
+                f"First@L{fc['line']}->L{term['line']} ({term['kind']}): {term['excerpt']}"
+                if term
+                else f"First@L{fc['line']} ({fc['kind']}): {fc['excerpt']}"
+            )
             if fc
             else "No causal error markers detected"
         )
@@ -346,15 +437,69 @@ class _SelfTestSuite(unittest.TestCase):
             self.assertEqual(res["max_consecutive_failure_streak"], 2)
             self.assertTrue(res["cascade_detected"])
 
+    def test_04_same_traceback_different_timestamps_and_deep_frames(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            a = Path(td) / "a.log"
+            b = Path(td) / "b.log"
+            c = Path(td) / "c.log"
+            frames = "".join(
+                f"[{{ts}}]   File \"job.py\", line {i}, in step\n[{{ts}}]     raise ValueError(\"[FAIL] inner\")\n"
+                for i in range(1, 8)
+            )
+            tpl = "[{ts}] Traceback (most recent call last):\n" + frames + "[{ts}] RuntimeError: {msg}\n"
+            a.write_text(tpl.format(ts="19:22:18", msg="Hygiene violation in AGENTS"), encoding="utf-8")
+            b.write_text(tpl.format(ts="19:41:33", msg="Hygiene violation in AGENTS"), encoding="utf-8")
+            c.write_text(tpl.format(ts="19:45:00", msg="Hygiene violation in CHANGELOG"), encoding="utf-8")
+            diffs = diff_attempt_files([a, b, c])
+            self.assertFalse(diffs[0]["fix_induced_shift"])
+            self.assertTrue(diffs[1]["fix_induced_shift"])
+
+    def test_05_script_diff_never_scans_source_as_logs(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            s1 = Path(td) / ("v1." + "ps1")
+            s2 = Path(td) / ("v2." + "ps1")
+            l1 = Path(td) / "v1.log"
+            l2 = Path(td) / "v2.log"
+            s1.write_text("Write-Host 'RuntimeError: literal in script'\n", encoding="utf-8")
+            s2.write_text("Write-Error '[FAIL] literal in catch'\n", encoding="utf-8")
+            unpaired = diff_attempt_files([s1, s2])
+            self.assertIsNone(unpaired[0]["fix_induced_shift"])
+            self.assertEqual(unpaired[0]["shift_source"], "script_only_no_paired_logs")
+            l1.write_text("[19:09:03] SyntaxError: bad string\nEXIT_CODE=1\n", encoding="utf-8")
+            l2.write_text("[19:22:18] RuntimeError: hygiene hit\nEXIT_CODE=1\n", encoding="utf-8")
+            paired = diff_attempt_files([s1, s2], paired_logs=[l1, l2])
+            self.assertTrue(paired[0]["fix_induced_shift"])
+            self.assertEqual(paired[0]["shift_source"], "paired_logs")
+
+    def test_06_jsonl_ts_utc_and_per_slug_streak_isolation(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            jp = Path(td) / "AIRUN_HISTORY.jsonl"
+            rows = [
+                {"run_id": "o1", "slug": "OtherJob", "event": "exit", "status": "FAIL", "exit_code": 1, "ts_utc": "2026-12-28T23:04:14Z"},
+                {"run_id": "o2", "slug": "OtherJob", "event": "exit", "status": "PASS", "exit_code": 0, "ts_utc": "2026-12-28T23:14:53Z"},
+                {"run_id": "p1", "slug": "PublishJob", "event": "input", "ts_utc": "2026-12-29T00:09:02Z"},
+                {"run_id": "p1", "slug": "PublishJob", "event": "exit", "status": "FAIL", "exit_code": 1, "ts_utc": "2026-12-29T00:09:03Z"},
+                {"run_id": "o3", "slug": "OtherJob", "event": "exit", "status": "PASS", "exit_code": 0, "ts_utc": "2026-12-29T00:15:00Z"},
+                {"run_id": "p2", "slug": "PublishJob", "event": "exit", "status": "FAIL", "exit_code": 1, "ts_utc": "2026-12-29T00:22:18Z"},
+            ]
+            jp.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+            res = inspect_jsonl_history(jp)
+            self.assertEqual(res["failed_runs"][0]["timestamp"], "2026-12-28T23:04:14Z")
+            self.assertEqual(res["streaks_by_slug"]["PublishJob"], 2)
+            self.assertEqual(res["streaks_by_slug"]["OtherJob"], 1)
+            self.assertEqual(res["max_consecutive_failure_streak"], 2)
+            self.assertEqual(res["global_max_consecutive_failure_streak"], 1)
+            self.assertTrue(res["cascade_detected"])
+
 
 def run_self_tests() -> int:
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(_SelfTestSuite)
     runner = unittest.TextTestRunner(stream=sys.stdout, verbosity=2)
     result = runner.run(suite)
     if not result.wasSuccessful():
-        sys.stderr.write("[FAIL] inspect_failure_cascade.py --self-test failed\n")
+        sys.stderr.write("[FAIL] inspect_failure_cascade --self-test failed\n")
         return 1
-    print("[PASS] inspect_failure_cascade.py --self-test (3/3 tests OK)")
+    print("[PASS] inspect_failure_cascade --self-test (6/6 tests OK)")
     return 0
 
 
@@ -416,7 +561,8 @@ def main(argv: list[str] | None = None) -> int:
             if not ap_file.is_file():
                 sys.stderr.write(f"[FAIL] Attempt file not found: {ap_file}\n")
                 return 1
-        report["attempt_diffs"] = diff_attempt_files(ns.diff_attempts)
+        paired = ns.logs if (ns.logs and len(ns.logs) == len(ns.diff_attempts)) else None
+        report["attempt_diffs"] = diff_attempt_files(ns.diff_attempts, paired_logs=paired)
 
     if ns.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
