@@ -2,6 +2,10 @@
 
 All notable changes to this repository are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [v2.19.4] - 2026-12-31
+
+- **agent-self-improvement**: Added `< 4 KB` `evolution_spec.v1` (`Apply-EvolutionSpec` / `-StageOnly`) manifest guidance, `30-80 KB` subagent offloading, and closing `[CLEAN-ROOM HANDOFF]` audit blocks (`v2.19.4`, `-111` B).
+
 ## [v2.19.3] - 2026-12-31
 
 - **epistemic-discipline**: Added non-tautological contract and primary-code verification bullet to Rule 15 (and Rule 14 in `templates/epistemic_discipline_rule.md`) requiring regression tests to exercise real parser, schema, or database contracts rather than patch-shaped mocks and requiring runtime-behavior fixes induced by external rulebooks to verify the underlying primary source before mutating logic.

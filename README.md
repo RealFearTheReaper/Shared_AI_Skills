@@ -7,7 +7,7 @@
 
 Portable, self-contained `SKILL.md` playbooks for Gemini, Google Antigravity, Claude Code, Cursor, Windsurf, and any compatible AI assistant. Install the full library or pick one skill in a single command—no custom agent framework or private setup required.
 
-## Included Skills (`v2.19.3`)
+## Included Skills (`v2.19.4`)
 
 | Skill | What It Adds |
 | :--- | :--- |

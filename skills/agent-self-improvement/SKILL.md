@@ -3,7 +3,7 @@ name: agent-self-improvement
 license: MIT
 description: Audits recent agent conversations (default past 24 hours), silent tool or formatting retries, sycophancy or over-fitting drift, active memories, user skills, and synced IDE or CLI agent config snapshots via quote-verified gap analysis, append-only evolution_ledger.json tracking, live-state memory verification, provenance-key quarantine gating, 3-way skill-ablation diagnostics, VISE run-log alignment, DCB counterfactual no-lesson control and PAWL paired holdout retirement gates, quality-gated token pruning, hybrid event-derived projection hygiene, cluster-trace repair, fail-to-pass promotion gating, informed-callback confirm-first diffs, falsifiable 3-run predictions, collateral-regression checks, rollback failure distillation, and weekly rubric and asset retirement reviews. Use whenever running a self-evolution audit, checking for skill, memory, or cross-surface rule drift, reviewing recent mistakes, or applying user-approved patches with pre-patch backups.
 ---
-# Agent Self-Improvement (v2.18.5)
+# Agent Self-Improvement (v2.19.4)
 
 Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour` window) across recent conversations, active workflow memories, user skills, and synced local IDE/CLI agent configurations (`<your-audit-folder>/Antigravity_Config_Audit/latest`, when present), keeping every edit surgical, confirm-first, and rollback-safe.
 
@@ -23,7 +23,7 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
 
 2. **Scope Recent Conversations & Silent Friction (Default Past 24 Hours):**
    - **Stage 1 (Cheap Statistical Pre-Filter):** List conversations from the lookback window and screen summaries/metadata first. Skip smooth Q&A or trivia threads with zero friction, and flag sessions showing workflow activity or anomaly indicators (repeated tool retries, recursive meta-summaries, stalled loops, or multi-turn friction).
-   - **Stage 2 (Targeted Deep Read):** Inspect Stage 1 flagged threads directly from the parent session in parallel batches (user-visible turns only, `10` to `12` recent turns per thread; keep reads in the parent thread because subagents are scoped out of sibling user threads).
+   - **Stage 2 (Targeted Deep Read):** Inspect Stage 1 flagged threads directly from the parent session in parallel batches (user-visible turns only, `10` to `12` recent turns per thread; keep reads in the parent thread because subagents are scoped out of sibling user threads; offload `30-80 KB` read-only config/log/notebook sweeps to subagents).
    - Extract five classes of verifiable signal:
      - **Explicit User Corrections:** Verbatim user corrections, pushbacks, retries, or newly stated workflow rules and invariants.
      - **Silent Trajectory Friction:** Repeated tool retries, token spikes, recursive meta-summaries, stalled retry loops, parser/schema errors, or chat link/formatting mangling caused by the assistant even when the user did not complain.
@@ -58,9 +58,8 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
    - **PAWL Paired Holdout & Anytime-Valid Retirement (`arXiv:2612.38463`):** When evaluating low-frequency or candidate dry-run skills via a local skill-ablation runner (such as `Invoke-SkillAblation.ps1`, when available), compare against a task-matched no-skill holdout baseline (`q = 0.15` holdout rate) using PrPl-EB anytime-valid confidence bounds (`U_t < 0` certifies immediate retirement; `n >= B` without `L_t >= +0.02` expires unproved dry-run additions).
 
 6. **Present a Confirm-First Report:**
-   - Never modify skills or memories automatically during an audit.
    - Output a compact 4-column priority table (`# | Target | Sync | Summary`) with short 1-line summaries and zero multi-sentence prose or long unbroken code paths inside cells so it renders with zero horizontal scrolling in agent chat UIs.
-   - **Informed-Callback Proposal Framing (`arXiv:2611.29807`):** Put full item metadata (`Full ID`, `Layer`, `Signal`, `Source Session`, explicit `Blast Radius` across affected surfaces/workflows/schedules, exact `Touched Files`, and `Rollback Backup Path` inside `<your-backups-folder>/_Skill_Backups`) on compact metadata lines directly above each quote-verified before/after diff section below, citing both verbatim session/trace evidence and exact target lines so user confirmation operates as an informed callback, then wait for explicit user approval.
+   - **Informed-Callback Proposal Framing (`arXiv:2611.29807`):** Put full item metadata (`Full ID`, `Layer`, `Signal`, `Source Session`, explicit `Blast Radius` across affected surfaces/workflows/schedules, exact `Touched Files`, and `Rollback Backup Path` inside `<your-backups-folder>/_Skill_Backups`) on compact metadata lines directly above each quote-verified before/after diff section citing verbatim evidence and target lines, then wait for approval; when `1+` proposals surface, close with a fenced `text` `[CLEAN-ROOM HANDOFF]` block (IDs, live hashes, governing rules) for fresh-session execution.
 
 ## Applying Approved Skill Patches (Rollback-Safe)
 
@@ -68,7 +67,7 @@ Runs a lightweight, quote-verified sleep-time reflection audit (default `24-hour
 2. **Snapshot First:** Before updating any skill or memory, save a raw UTF-8 without BOM backup (`YYYY-MM-DD_<name>_SKILL.md` or `_MEMORY.md`) into `<your-backups-folder>/_Skill_Backups`.
 3. **Apply Surgical Edits:** Modify only the affected lines (typically 2 to 8 lines) rather than rewriting the entire file from scratch.
 4. **Preserve Multi-File Skills:** For multi-file skills containing bundled `references/`, `scripts/`, or `assets/` directories, fetch all bundled resources into a local directory first and update via `skill_dir` so bundled files are never wiped.
-5. **Update `evolution_ledger.json`:** Run static lint and unit tests before appending a `status: "applied"` event, and restore the pre-patch `evolution_ledger.json` backup automatically in `catch` if any downstream invariant gate halts before commit/release so failed finishers never leave premature `applied` rows. Append new events rather than erasing history, move the prior `evolution_ledger.json` to an archive folder such as `_Superseded` (when using mirrored cloud folders), and write the updated `evolution_ledger.json` recording `applied` (`monitoring`) with `non_target_checks`, a non-empty `rejected_rationale` (`>= 12` trimmed chars) on every `wontfix` or `quarantined` entry, and a 1-line `failure_lesson` (`>= 12` trimmed chars) on any `rolled_back` entry so declined proposals and failed fix patterns never vanish in chat history.
+5. **Declarative Spec Runner & `evolution_ledger.json` Gate:** Prefer a `< 4 KB` `evolution_spec.v1` JSON manifest (`Apply-EvolutionSpec`, supporting `-DryRun` / `-StageOnly` holds) over one-shot patchers or VM mocks; run lint, tests, and invariant gates before committing `status: "applied"` rows (auto-restoring backups in `catch` on failure), archive prior ledger revisions to `_Superseded`, and record `non_target_checks`, a non-empty `rejected_rationale` (`>= 12` trimmed chars) on every `wontfix` or `quarantined` entry, and a 1-line `failure_lesson` (`>= 12` trimmed chars) on any `rolled_back` entry so declined proposals and failed fix patterns never vanish in chat history.
 
 ## Gotchas
 
